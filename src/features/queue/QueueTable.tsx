@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   createColumnHelper,
@@ -36,6 +36,9 @@ export interface QueueTableProps {
   sort: SortState;
   now: Date;
   onSortField: (field: QueueTableSortField) => void;
+  selectedIds: ReadonlySet<string>;
+  onToggleClaim: (claimId: string) => void;
+  onTogglePage: (claimIds: readonly string[]) => void;
 }
 
 const columnHelper = createColumnHelper<ClaimListItem>();
@@ -66,12 +69,34 @@ function sortFieldForColumn(columnId: string): QueueTableSortField | null {
 
 export interface QueueTableRowProps {
   row: Row<ClaimListItem>;
+  claimId: string;
+  selected: boolean;
+  onToggleClaim: (claimId: string) => void;
 }
 
+const CHECKBOX_CLASSES =
+  'size-4 cursor-pointer rounded border-input accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+
 /** Memoised body row so rows keep their identity while the page slice is unchanged. */
-export const QueueTableRow = memo(function QueueTableRow({ row }: QueueTableRowProps) {
+export const QueueTableRow = memo(function QueueTableRow({
+  row,
+  claimId,
+  selected,
+  onToggleClaim,
+}: QueueTableRowProps) {
   return (
     <TableRow className="focus-within:shadow-[inset_2px_0_0_var(--accent)]">
+      <TableCell className="w-px">
+        <label className="flex size-8 cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            aria-label={`Select claim ${claimId}`}
+            checked={selected}
+            onChange={() => onToggleClaim(claimId)}
+            className={CHECKBOX_CLASSES}
+          />
+        </label>
+      </TableCell>
       {row.getVisibleCells().map((cell) => {
         const columnId = cell.column.id;
         return (
@@ -93,7 +118,29 @@ export const QueueTableRow = memo(function QueueTableRow({ row }: QueueTableRowP
 });
 
 /** Table view of the queue for md and up, built on TanStack Table v8 + shadcn Table. */
-export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) {
+export function QueueTable({
+  claims,
+  sort,
+  now,
+  onSortField,
+  selectedIds,
+  onToggleClaim,
+  onTogglePage,
+}: QueueTableProps) {
+  const headerCheckboxRef = useRef<HTMLInputElement>(null);
+  const pageIds = useMemo(() => claims.map((claim) => claim.id), [claims]);
+  const selectedOnPageCount = useMemo(
+    () => claims.reduce((count, claim) => count + (selectedIds.has(claim.id) ? 1 : 0), 0),
+    [claims, selectedIds],
+  );
+  const allPageSelected = claims.length > 0 && selectedOnPageCount === claims.length;
+  const somePageSelected = selectedOnPageCount > 0 && !allPageSelected;
+
+  useEffect(() => {
+    if (headerCheckboxRef.current !== null) {
+      headerCheckboxRef.current.indeterminate = somePageSelected;
+    }
+  }, [somePageSelected]);
   const columns = useMemo(() => {
     const sortIconFor = (field: QueueTableSortField) => {
       if (sort.field !== field) {
@@ -214,6 +261,19 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="hover:bg-transparent">
+              <TableHead scope="col" className="w-px">
+                <label className="flex size-8 items-center justify-center">
+                  <input
+                    ref={headerCheckboxRef}
+                    type="checkbox"
+                    aria-label="Select all claims on this page"
+                    aria-checked={allPageSelected ? 'true' : somePageSelected ? 'mixed' : 'false'}
+                    checked={allPageSelected}
+                    onChange={() => onTogglePage(pageIds)}
+                    className={CHECKBOX_CLASSES}
+                  />
+                </label>
+              </TableHead>
               {headerGroup.headers.map((header) => {
                 const columnId = header.column.id;
                 const sortField = sortFieldForColumn(columnId);
@@ -234,9 +294,18 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
           ))}
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <QueueTableRow key={row.id} row={row} />
-          ))}
+          {table.getRowModel().rows.map((row) => {
+            const claimId = row.original.id;
+            return (
+              <QueueTableRow
+                key={row.id}
+                row={row}
+                claimId={claimId}
+                selected={selectedIds.has(claimId)}
+                onToggleClaim={onToggleClaim}
+              />
+            );
+          })}
         </TableBody>
       </Table>
     </div>

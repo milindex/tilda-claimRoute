@@ -111,7 +111,7 @@ interface TrackFields<T> {
  * Results are returned unchanged; errors are rethrown as the exact same object.
  *
  * Field conventions:
- * - listClaims / listAudit: claimId = null, version = null.
+ * - listClaims / listAudit / saveView / listViews / deleteView: claimId = null, version = null.
  * - getClaim(id): claimId = id; version = returned claim's version on success, null on failure.
  * - getAudit(claimId): claimId = passed id; version = null.
  * - submitDecision(decision): claimId = decision.claimId; version = returned claim's version on
@@ -183,5 +183,12 @@ export function withTelemetry(
         },
         () => service.submitDecision(decision),
       ),
+
+    saveView: (input) => track('saveView', { claimId: null }, () => service.saveView(input)),
+
+    listViews: () => track('listViews', { claimId: null }, () => service.listViews()),
+
+    deleteView: (id: string) =>
+      track('deleteView', { claimId: null }, () => service.deleteView(id)),
   };
 }

@@ -37,6 +37,7 @@ A claims adjuster at a general insurer handling auto and property claims. They w
 - Shows claim detail with amounts, priority score, expandable flags, routing reasons, documents, and audit timeline.
 - Registers claims at `/claims/new` (validated form; policy reuse/create, flags, routing, opening audit).
 - Supports start review, request/mark info received, reroute, approve, deny, and add note with validated dialogs, conflict handling, and optimistic rollback.
+- Bulk actions and saved filter views.
 - Adds a simulated review assistant, shortcuts (`/`, `j`, `k`, `?`, `Esc`), and `/reports`.
 
 ## Architecture
@@ -93,40 +94,40 @@ All claims, people, policies, amounts, documents, and audit entries are fictiona
 ## Testing
 
 ```bash
-npm test            # 25 files, 212 tests
+npm test            # 28 files, 234 tests
 npm run test:e2e    # 17 Playwright browser tests
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-Covered: domain rules, seed invariants, mock service, optimistic rollback, queue search/pagination, dialogs, shortcuts, typewriter, quick search; E2E covers auth, queue, registration, decisions, reports/CSV, `?scale=large`. Not covered: visual regression, dev-only `?simulate=error`, debug panel.
+Covered: domain rules, seed invariants, mock service, optimistic rollback, queue search/pagination, dialogs, shortcuts, typewriter, quick search, bulk actions, saved views; E2E covers auth, queue, registration, decisions, reports/CSV, `?scale=large`. Not covered: visual regression, dev-only `?simulate=error`, debug panel.
 
 ## Accessibility
 
-The shell has a skip link, semantic landmarks, focus rings, labelled controls, text plus icon for statuses/flags, `aria-live` result counts, `aria-sort` headers, `aria-current` pagination, labelled dialogs with error associations, and reduced-motion support. Automated tests cover shortcuts, dialogs, and keyboard controls.
+Shell has a skip link, semantic landmarks, focus rings, labelled controls, text plus icon for statuses/flags, `aria-live` result counts, `aria-sort` headers, `aria-current` pagination, labelled dialogs with error associations, and reduced-motion support. Automated tests cover shortcuts, dialogs, and keyboard controls.
 
 Keyboard checklist: (1) on `/queue`, Tab reaches **Skip to main content** first; (2) operate search, filters, sort, and multi-selects with Enter/Space, arrows, Esc; (3) `/` focuses search; (4) `j`/`k` move through row links, Enter opens; (5) submit a decision, confirm validation announcements and focus returning to the claim heading; (6) a version conflict keeps values and shows **Refresh claim**; (7) `?` opens shortcuts, Esc closes. A real-browser and screen-reader pass is recommended.
 
 ## Assumptions and trade-offs
 
-- The mock service is in-memory, so decisions and newly registered claims reset on reload; the demo stays front-end-only.
+- The mock service is in-memory, so decisions, new claims, and saved views reset on reload; the demo stays front-end-only.
 - At 120 claims, filtering, sorting, and pagination are client-side with no virtualisation.
 - Login uses one env admin and a signed (not encrypted) cookie; no directory or roles exist.
 - `/` is the dashboard and `/queue` is the claims queue; the notice banner and all "Simulated" badges were removed, and the header reads "Super Admin" (user requests).
-- `cacheComponents`/`partialPrefetching` were removed; the §21.6 React Profiler check was not run.
+- `cacheComponents`/`partialPrefetching` removed; §21.6 React Profiler check not run.
 
 ## What I would build next
 
 - Real backend with PostgreSQL, server-side pagination, and API routes.
 - Hash-chained audit; real auth with hashing, RBAC, and reviewer identity.
 - Document storage and viewing; multi-tenant isolation; audit exports.
-- Observability, configurable routing rules, and E2E/visual tests.
-- Virtualisation and saved views if not yet shipped.
+- Observability, configurable routing rules, visual tests.
+- Virtualisation for very large queues.
 
 ## Known limitations
 
-- Reloading resets simulated decisions and audit entries; there is no backend, OCR, fraud detection, or document viewer.
+- Reloading resets decisions, new claims, views and audit entries; no backend, OCR, fraud detection, or document viewer.
 - Single admin login with no reviewer switching or permissions.
 - Docker image build was not verified here because Docker is not installed.
 - `/reports` recomputes aggregates client-side from the full in-memory dataset.
