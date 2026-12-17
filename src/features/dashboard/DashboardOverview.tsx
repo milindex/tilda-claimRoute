@@ -37,6 +37,12 @@ function DashboardHeader() {
           Open claims queue
         </Link>
         <Link
+          href="/claims/new"
+          className={cn(buttonVariants({ variant: 'outline' }), ACTION_LINK_CLASSES)}
+        >
+          Register claim
+        </Link>
+        <Link
           href="/reports"
           className={cn(buttonVariants({ variant: 'outline' }), ACTION_LINK_CLASSES)}
         >

@@ -12,6 +12,20 @@ import type {
 import { createClaimService as createMockClaimService } from './mockClaimService';
 import { withTelemetry } from './telemetry';
 
+export interface CreateClaimInput {
+  claimantName: string;
+  /** Existing policy id (POL-######) or a new one to create alongside the claim. */
+  policyId: string;
+  type: ClaimType;
+  /** ISO date; required when the policy id does not exist yet. */
+  policyStartDate?: string;
+  /** ISO date (YYYY-MM-DD). */
+  incidentDate: string;
+  claimedAmount: number;
+  description: string;
+  injuryIndicated: boolean;
+}
+
 export interface ClaimService {
   /** Returns all claims, no server-side filters. */
   listClaims(): Promise<ClaimListItem[]>;
@@ -20,6 +34,8 @@ export interface ClaimService {
   getAudit(claimId: string): Promise<AuditEntry[]>;
   /** Returns every audit entry in the dataset (used by the reports page). */
   listAudit(): Promise<AuditEntry[]>;
+  /** Registers a new OPEN claim, creating the policy record when it does not exist. */
+  createClaim(input: CreateClaimInput): Promise<ClaimDetail>;
   submitDecision(decision: Decision): Promise<{ claim: ClaimDetail; entry: AuditEntry[] }>;
 }
 

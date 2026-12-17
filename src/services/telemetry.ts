@@ -99,7 +99,7 @@ function elapsedMs(startedMs: number): number {
 }
 
 interface TrackFields<T> {
-  claimId: string | null;
+  claimId: string | null | ((result: T) => string | null);
   /** Version recorded on success; omitted/null means null. */
   version?: (result: T) => number | null;
   /** Version recorded on failure (submitDecision records the decision's expectedVersion). */
@@ -136,7 +136,7 @@ export function withTelemetry(
         durationMs: elapsedMs(startedMs),
         status: 'ok',
         errorCode: null,
-        claimId: fields.claimId,
+        claimId: typeof fields.claimId === 'function' ? fields.claimId(result) : fields.claimId,
         version: fields.version ? fields.version(result) : null,
       });
       return result;
@@ -147,7 +147,7 @@ export function withTelemetry(
         durationMs: elapsedMs(startedMs),
         status: 'error',
         errorCode: error instanceof ServiceError ? error.code : null,
-        claimId: fields.claimId,
+        claimId: typeof fields.claimId === 'function' ? null : fields.claimId,
         version: fields.failureVersion ?? null,
       });
       throw error;
@@ -165,6 +165,13 @@ export function withTelemetry(
     getAudit: (claimId: string) => track('getAudit', { claimId }, () => service.getAudit(claimId)),
 
     listAudit: () => track('listAudit', { claimId: null }, () => service.listAudit()),
+
+    createClaim: (input) =>
+      track(
+        'createClaim',
+        { claimId: (result) => result.id, version: (result) => result.version },
+        () => service.createClaim(input),
+      ),
 
     submitDecision: (decision) =>
       track(

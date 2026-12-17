@@ -2,10 +2,11 @@
 
 import { useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { cn } from '@/lib/cn';
-import { getServiceErrorMessage } from '@/lib/format';
+import { getServiceErrorMessage, isServiceError } from '@/lib/format';
 import { AmountPanel } from './AmountPanel';
 import { AssistantPanel } from './AssistantPanel';
 import { AuditTimeline } from './AuditTimeline';
@@ -123,6 +124,10 @@ export function ClaimDetail({ claimId, initialClaim, simulateError }: ClaimDetai
   const handleRefreshClaim = useCallback(() => {
     void refetch();
   }, [refetch]);
+
+  if (isError && isServiceError(error) && error.code === 'NOT_FOUND') {
+    notFound();
+  }
 
   if (isPending) {
     return <ClaimDetailSkeleton />;

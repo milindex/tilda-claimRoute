@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
@@ -28,6 +29,7 @@ import {
 } from '@/domain/types';
 import { buildLargeClaims } from '@/data/largeDataset';
 import { useMediaQuery } from '@/features/shared/useMediaQuery';
+import { cn } from '@/lib/cn';
 import { getServiceErrorMessage } from '@/lib/format';
 import type { ClaimListItem } from '@/services/claimService';
 import { Pagination } from './Pagination';
@@ -309,12 +311,20 @@ export function QueueWorkspace() {
 
   return (
     <section aria-labelledby="queue-heading" className="space-y-6">
-      <h1
-        id="queue-heading"
-        className="text-[28px] font-semibold leading-tight tracking-[-0.01em] text-foreground"
-      >
-        Claims queue
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1
+          id="queue-heading"
+          className="text-[28px] font-semibold leading-tight tracking-[-0.01em] text-foreground"
+        >
+          Claims queue
+        </h1>
+        <Link
+          href="/claims/new"
+          className={cn(buttonVariants({ variant: 'default' }), 'min-h-11 md:min-h-8')}
+        >
+          Register claim
+        </Link>
+      </div>
 
       {isLargeScale ? (
         largeError ? (
