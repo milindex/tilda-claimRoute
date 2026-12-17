@@ -10,6 +10,7 @@ import type {
 } from '@/domain/types';
 
 import { createClaimService as createMockClaimService } from './mockClaimService';
+import { withTelemetry } from './telemetry';
 
 export interface ClaimService {
   /** Returns all claims, no server-side filters. */
@@ -57,4 +58,4 @@ export function createClaimService(): ClaimService {
 }
 
 /** Default singleton service used by the UI. All instances share the module-level store. */
-export const claimService: ClaimService = createClaimService();
+export const claimService: ClaimService = withTelemetry(createClaimService());
