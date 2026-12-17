@@ -24,7 +24,10 @@ export default function ClaimNotFound() {
         </h1>
         <p className="text-sm text-muted-foreground">We could not find that claim.</p>
       </div>
-      <Link href="/" className={cn(buttonVariants({ variant: 'default' }), 'min-h-11 md:min-h-8')}>
+      <Link
+        href="/queue"
+        className={cn(buttonVariants({ variant: 'default' }), 'min-h-11 md:min-h-8')}
+      >
         Back to claims queue
       </Link>
     </section>

@@ -1,4 +1,3 @@
-import { Badge } from '@/components/ui/badge';
 import { QueueBadge } from '@/components/shared/QueueBadge';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import type { ClaimType } from '@/domain/types';
@@ -33,7 +32,6 @@ export function ClaimHeader({ claim, className }: ClaimHeaderProps) {
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={claim.status} />
           <QueueBadge queue={claim.queue} />
-          <Badge variant="outline">Simulated</Badge>
         </div>
       </div>
 

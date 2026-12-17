@@ -10,7 +10,6 @@ import {
   type Row,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -136,7 +135,6 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
               </Link>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-muted-foreground">{claim.claimantName}</span>
-                <Badge variant="outline">Simulated</Badge>
               </div>
             </div>
           );
