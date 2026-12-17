@@ -20,6 +20,26 @@ export interface QueueFilters {
   flag: FlagCode[];
 }
 
+/**
+ * Minimal claim fields needed by queue filtering, sorting, priority scoring and summaries.
+ * Both full `Claim` records and service `ClaimListItem`s satisfy this shape.
+ */
+export type QueueClaim = Pick<
+  Claim,
+  | 'id'
+  | 'claimantName'
+  | 'policyId'
+  | 'description'
+  | 'type'
+  | 'status'
+  | 'queue'
+  | 'claimedAmount'
+  | 'reserveAmount'
+  | 'reportedAt'
+  | 'updatedAt'
+  | 'flags'
+>;
+
 export type SortField = 'age' | 'amount' | 'priority' | 'updated';
 export type SortDirection = 'asc' | 'desc';
 
@@ -58,7 +78,7 @@ function isNonTerminal(status: ClaimStatus): boolean {
  * Empty arrays and blank search mean "no restriction". Flag filtering matches a claim when
  * it has ANY of the selected flags. Returns a new array; the input is not mutated.
  */
-export function filterClaims(claims: Claim[], filters: QueueFilters): Claim[] {
+export function filterClaims<T extends QueueClaim>(claims: readonly T[], filters: QueueFilters): T[] {
   const query = filters.q.trim().toLowerCase();
   const statuses = new Set<ClaimStatus>(filters.status);
   const queues = new Set<Queue>(filters.queue);
@@ -87,15 +107,15 @@ export function filterClaims(claims: Claim[], filters: QueueFilters): Claim[] {
   });
 }
 
-function compareIds(a: Claim, b: Claim): number {
+function compareIds(a: QueueClaim, b: QueueClaim): number {
   if (a.id < b.id) return -1;
   if (a.id > b.id) return 1;
   return 0;
 }
 
 function comparePrimary(
-  a: Claim,
-  b: Claim,
+  a: QueueClaim,
+  b: QueueClaim,
   sort: SortState,
   now: Date,
   priorityById: ReadonlyMap<string, number>,
@@ -132,7 +152,11 @@ function comparePrimary(
  * Sorts claims per Section 6.6 / 21.7. Ties are always broken by claim ID ascending,
  * regardless of the sort direction. Returns a new array; the input is not mutated.
  */
-export function sortClaims(claims: Claim[], sort: SortState, now: Date): Claim[] {
+export function sortClaims<T extends QueueClaim>(
+  claims: readonly T[],
+  sort: SortState,
+  now: Date,
+): T[] {
   const priorityById = new Map<string, number>();
   if (sort.field === 'priority') {
     for (const claim of claims) {

@@ -33,6 +33,8 @@ export interface ClaimListItem {
   reserveAmount: number;
   reportedAt: string;
   updatedAt: string;
+  /** Included so client-side search can match description text (Section 6.6). */
+  description: string;
   flags: Flag[];
   version: number;
   injuryIndicated: boolean;
@@ -41,7 +43,6 @@ export interface ClaimListItem {
 
 export interface ClaimDetail extends ClaimListItem {
   incidentDate: string;
-  description: string;
   documents: Document[];
   approvedAmount: number | null;
   denialReason: DenialReason | null;
