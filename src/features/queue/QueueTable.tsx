@@ -37,7 +37,10 @@ export interface QueueTableProps {
 
 const columnHelper = createColumnHelper<ClaimListItem>();
 
-function ariaSortValue(sort: SortState, field: 'age' | 'amount'): 'ascending' | 'descending' | 'none' {
+function ariaSortValue(
+  sort: SortState,
+  field: 'age' | 'amount',
+): 'ascending' | 'descending' | 'none' {
   if (sort.field !== field) return 'none';
   return sort.direction === 'asc' ? 'ascending' : 'descending';
 }

@@ -41,17 +41,18 @@ export function MultiSelectFilter({
   const selectedLabels = options
     .filter((option) => selected.includes(option.value))
     .map((option) => option.label);
+  const firstSelectedLabel = selectedLabels[0] ?? '';
   const summary =
     selectedLabels.length === 0
       ? 'All'
       : selectedLabels.length === 1
-        ? selectedLabels[0]
+        ? firstSelectedLabel
         : `${selectedLabels.length} selected`;
   const accessibleSummary =
     selectedLabels.length === 0
       ? 'All'
       : selectedLabels.length === 1
-        ? selectedLabels[0]
+        ? firstSelectedLabel
         : `${selectedLabels.length} selected: ${selectedLabels.join(', ')}`;
 
   const closeMenu = useCallback((returnFocus: boolean) => {
@@ -183,7 +184,7 @@ export function MultiSelectFilter({
           role="listbox"
           aria-multiselectable="true"
           aria-label={label}
-          className="absolute top-full left-0 z-30 mt-1 max-h-72 w-max min-w-full max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className="absolute top-full right-0 z-30 mt-1 max-h-72 w-max min-w-full max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
         >
           {options.map((option, index) => {
             const isSelected = selected.includes(option.value);
@@ -238,9 +239,6 @@ export function MultiSelectFilter({
                     case 'Escape':
                       event.preventDefault();
                       closeMenu(true);
-                      break;
-                    case 'Tab':
-                      setOpen(false);
                       break;
                     default:
                       break;

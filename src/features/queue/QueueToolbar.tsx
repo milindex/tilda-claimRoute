@@ -13,12 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { MultiSelectFilter } from '@/components/shared/MultiSelectFilter';
-import {
-  FLAG_LABELS,
-  QUEUE_LABELS,
-  SEARCH_DEBOUNCE_MS,
-  STATUS_LABELS,
-} from '@/domain/constants';
+import { FLAG_LABELS, QUEUE_LABELS, SEARCH_DEBOUNCE_MS, STATUS_LABELS } from '@/domain/constants';
 import type { SortField, SortState } from '@/domain/selectors';
 import {
   CLAIM_STATUSES,
@@ -222,7 +217,7 @@ export function QueueToolbar({
             </SelectTrigger>
             <SelectContent>
               {SORT_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
+                <SelectItem key={option.value} value={option.value} className="min-h-11 md:min-h-8">
                   {option.label}
                 </SelectItem>
               ))}
@@ -237,11 +232,7 @@ export function QueueToolbar({
             onClick={onSortDirectionToggle}
             className="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
           >
-            {ascending ? (
-              <ArrowUp aria-hidden="true" />
-            ) : (
-              <ArrowDown aria-hidden="true" />
-            )}
+            {ascending ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
           </Button>
         </div>
       </div>
@@ -250,7 +241,11 @@ export function QueueToolbar({
         <Button
           type="button"
           variant="ghost"
-          onClick={onClearFilters}
+          onClick={() => {
+            committedSearchRef.current = '';
+            setSearchText('');
+            onClearFilters();
+          }}
           className="min-h-11 md:min-h-8"
         >
           Clear filters

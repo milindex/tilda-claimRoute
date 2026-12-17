@@ -57,8 +57,7 @@ export function SummaryStrip({ summary, isLoading = false, className }: SummaryS
     { label: 'Investigation review', value: summary.byQueue.INVESTIGATE.toString() },
     {
       label: 'Oldest open',
-      value:
-        summary.oldestOpenAgeDays === null ? 'None' : formatAgeDays(summary.oldestOpenAgeDays),
+      value: summary.oldestOpenAgeDays === null ? 'None' : formatAgeDays(summary.oldestOpenAgeDays),
     },
   ];
 
