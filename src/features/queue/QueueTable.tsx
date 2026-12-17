@@ -1,0 +1,219 @@
+'use client';
+
+import { useMemo } from 'react';
+import Link from 'next/link';
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { FlagBadge } from '@/components/shared/FlagBadge';
+import { MoneyText } from '@/components/shared/MoneyText';
+import { QueueBadge } from '@/components/shared/QueueBadge';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { ageInDays, type SortState } from '@/domain/selectors';
+import { cn } from '@/lib/cn';
+import { formatAgeDays } from '@/lib/format';
+import type { ClaimListItem } from '@/services/claimService';
+import { CLAIM_TYPE_LABELS } from './queueOptions';
+
+export interface QueueTableProps {
+  claims: ClaimListItem[];
+  sort: SortState;
+  now: Date;
+  onSortField: (field: 'age' | 'amount') => void;
+}
+
+const columnHelper = createColumnHelper<ClaimListItem>();
+
+function ariaSortValue(
+  sort: SortState,
+  field: 'age' | 'amount',
+): 'ascending' | 'descending' | 'none' {
+  if (sort.field !== field) return 'none';
+  return sort.direction === 'asc' ? 'ascending' : 'descending';
+}
+
+function isNumericColumn(columnId: string): boolean {
+  return columnId === 'claimed' || columnId === 'reserve' || columnId === 'age';
+}
+
+function sortFieldForColumn(columnId: string): 'age' | 'amount' | null {
+  if (columnId === 'age') return 'age';
+  if (columnId === 'claimed') return 'amount';
+  return null;
+}
+
+/** Table view of the queue for md and up, built on TanStack Table v8 + shadcn Table. */
+export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) {
+  const columns = useMemo(() => {
+    const sortIconFor = (field: 'age' | 'amount') => {
+      if (sort.field !== field) {
+        return <ArrowUpDown aria-hidden="true" className="size-3.5 text-muted-foreground" />;
+      }
+      return sort.direction === 'asc' ? (
+        <ArrowUp aria-hidden="true" className="size-3.5" />
+      ) : (
+        <ArrowDown aria-hidden="true" className="size-3.5" />
+      );
+    };
+
+    const sortableHeader = (label: string, field: 'age' | 'amount') => (
+      <button
+        type="button"
+        onClick={() => onSortField(field)}
+        className="inline-flex min-h-11 items-center gap-1 rounded px-1 text-sm font-medium text-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+      >
+        {label}
+        {sortIconFor(field)}
+      </button>
+    );
+
+    return [
+      columnHelper.accessor('id', {
+        id: 'claim',
+        header: 'Claim',
+        cell: ({ row }) => {
+          const claim = row.original;
+          return (
+            <div className="flex flex-col gap-1 whitespace-normal">
+              <Link
+                href={`/claims/${claim.id}`}
+                data-row-link
+                aria-label={`Open claim ${claim.id} for ${claim.claimantName}`}
+                className="w-fit rounded text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {claim.id}
+              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">{claim.claimantName}</span>
+                <Badge variant="outline">Simulated</Badge>
+              </div>
+            </div>
+          );
+        },
+      }),
+      columnHelper.accessor('type', {
+        id: 'type',
+        header: 'Type',
+        cell: (info) => CLAIM_TYPE_LABELS[info.getValue()],
+      }),
+      columnHelper.accessor('queue', {
+        id: 'queue',
+        header: 'Queue',
+        cell: (info) => <QueueBadge queue={info.getValue()} />,
+      }),
+      columnHelper.accessor('status', {
+        id: 'status',
+        header: 'Status',
+        cell: (info) => <StatusBadge status={info.getValue()} />,
+      }),
+      columnHelper.accessor('flags', {
+        id: 'flags',
+        header: 'Flags',
+        cell: (info) => {
+          const flags = info.getValue();
+          if (flags.length === 0) {
+            return <span className="text-xs text-muted-foreground">None</span>;
+          }
+          const visibleFlags = flags.slice(0, 2);
+          const extraCount = flags.length - visibleFlags.length;
+          return (
+            <div className="flex flex-wrap items-center gap-1 whitespace-normal">
+              {visibleFlags.map((flag) => (
+                <FlagBadge key={flag.code} flag={flag} />
+              ))}
+              {extraCount > 0 ? (
+                <span className="text-xs text-muted-foreground">+{extraCount} more</span>
+              ) : null}
+            </div>
+          );
+        },
+      }),
+      columnHelper.accessor('claimedAmount', {
+        id: 'claimed',
+        header: () => sortableHeader('Claimed', 'amount'),
+        cell: (info) => <MoneyText amount={info.getValue()} />,
+      }),
+      columnHelper.accessor('reserveAmount', {
+        id: 'reserve',
+        header: 'Reserve',
+        cell: (info) => <MoneyText amount={info.getValue()} />,
+      }),
+      columnHelper.accessor((row) => ageInDays(row.reportedAt, now), {
+        id: 'age',
+        header: () => sortableHeader('Age', 'age'),
+        cell: (info) => formatAgeDays(info.getValue()),
+      }),
+    ];
+  }, [now, onSortField, sort]);
+
+  const table = useReactTable({
+    data: claims,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (row) => row.id,
+  });
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <Table className="min-w-[860px]">
+        <caption className="sr-only">Claims in the review queue</caption>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id} className="hover:bg-transparent">
+              {headerGroup.headers.map((header) => {
+                const columnId = header.column.id;
+                const sortField = sortFieldForColumn(columnId);
+                return (
+                  <TableHead
+                    key={header.id}
+                    scope="col"
+                    aria-sort={sortField ? ariaSortValue(sort, sortField) : undefined}
+                    className={cn(isNumericColumn(columnId) && 'text-right')}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getVisibleCells().map((cell) => {
+                const columnId = cell.column.id;
+                return (
+                  <TableCell
+                    key={cell.id}
+                    className={cn(
+                      isNumericColumn(columnId) && 'text-right',
+                      columnId === 'claim' && 'min-w-52',
+                      columnId === 'flags' && 'min-w-44',
+                    )}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}

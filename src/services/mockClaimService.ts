@@ -86,6 +86,7 @@ function toClaimListItem(claim: Claim): ClaimListItem {
     reserveAmount: claim.reserveAmount,
     reportedAt: claim.reportedAt,
     updatedAt: claim.updatedAt,
+    description: claim.description,
     flags: claim.flags.map((flag) => ({ ...flag })),
     version: claim.version,
     injuryIndicated: claim.injuryIndicated,
@@ -97,7 +98,6 @@ function toClaimDetail(claim: Claim, policy: Policy): ClaimDetail {
   return {
     ...toClaimListItem(claim),
     incidentDate: claim.incidentDate,
-    description: claim.description,
     documents: claim.documents.map((document) => ({ ...document })),
     approvedAmount: claim.approvedAmount,
     denialReason: claim.denialReason,

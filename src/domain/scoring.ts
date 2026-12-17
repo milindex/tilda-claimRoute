@@ -19,7 +19,10 @@ export interface PriorityScore {
  * Higher score means higher priority. A claim reported in the future relative to `now`
  * contributes zero age days.
  */
-export function priorityScore(claim: Claim, now: Date): PriorityScore {
+export function priorityScore(
+  claim: Pick<Claim, 'flags' | 'reportedAt'>,
+  now: Date,
+): PriorityScore {
   const flagPoints = claim.flags.reduce((sum, flag) => sum + FLAG_POINTS[flag.severity], 0);
 
   const reportedMs = Date.parse(claim.reportedAt);
