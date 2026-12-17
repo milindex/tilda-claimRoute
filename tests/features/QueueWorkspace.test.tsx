@@ -59,7 +59,7 @@ vi.mock('next/navigation', async () => {
       const query = React.useSyncExternalStore(navState.subscribe, navState.getQuery, () => '');
       return new URLSearchParams(query);
     },
-    usePathname: () => '/',
+    usePathname: () => '/queue',
     useRouter: () => router,
   };
 });

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 
 export const COOKIE_NAME = 'claimroute_session';
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
-export const DEFAULT_NEXT_PATH = '/dashboard';
+export const DEFAULT_NEXT_PATH = '/';
 
 const DEFAULT_ADMIN_USERNAME = 'admin';
 const DEFAULT_ADMIN_PASSWORD = 'admin';

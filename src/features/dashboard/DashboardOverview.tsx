@@ -3,7 +3,6 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -27,12 +26,14 @@ function DashboardHeader() {
           <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.01em] text-foreground">
             Dashboard
           </h1>
-          <Badge variant="outline">Simulated</Badge>
         </div>
         <p className="text-sm text-muted-foreground">Overview of the simulated claims queue.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/" className={cn(buttonVariants({ variant: 'default' }), ACTION_LINK_CLASSES)}>
+        <Link
+          href="/queue"
+          className={cn(buttonVariants({ variant: 'default' }), ACTION_LINK_CLASSES)}
+        >
           Open claims queue
         </Link>
         <Link

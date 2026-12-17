@@ -18,7 +18,7 @@ Locally (Node.js 22+):
 npm install && npm run dev
 ```
 
-Copy `.env.example` to `.env.local` (gitignored) and set `ADMIN_USERNAME=admin`, `ADMIN_PASSWORD=admin`, and a long random `AUTH_SECRET`. `/login` is the entry point; `/dashboard` is the post-login landing page.
+Copy `.env.example` to `.env.local` (gitignored) and set `ADMIN_USERNAME=admin`, `ADMIN_PASSWORD=admin`, and a long random `AUTH_SECRET`. `/login` is the entry point; `/` is the post-login dashboard and `/queue` is the claims queue.
 
 ## Problem
 
@@ -31,7 +31,7 @@ A claims adjuster at a general insurer handling auto and property claims. They w
 ## What the app does
 
 - Gates the app behind an env-based admin login with a signed HttpOnly cookie.
-- Shows a protected `/dashboard` overview and a paginated, filterable, sortable queue at `/`.
+- Shows a protected `/` dashboard overview and a paginated, filterable, sortable queue at `/queue`.
 - Searches by ID, claimant, policy, or description with deferred filtering and URL-synced state.
 - Shows claim detail with amounts, priority score, expandable flags, routing reasons, documents, and audit timeline.
 - Supports start review, request/mark info received, reroute, approve, deny, and add note with validated dialogs, conflict handling, and optimistic rollback.
@@ -41,7 +41,7 @@ A claims adjuster at a general insurer handling auto and property claims. They w
 
 ```
 src/
-  app/         Routes (/login, /dashboard, /, /claims/[id], /reports), proxy.ts, layout, providers
+  app/         Routes (/login, /, /queue, /claims/[id], /reports), proxy.ts, layout, providers
   domain/      Pure rules: flags, routing, lifecycle, decisions, audit, selectors, urlState, scoring, assistant, paginate, reports
   services/    ClaimService interface, mock implementation, in-memory store, errors
   data/        Seeded Faker generators, description bank, 12 fixtures, buildDataset
@@ -104,14 +104,14 @@ Covered: domain rules (flags, routing, lifecycle, decisions, audit, selectors, U
 
 The shell has a skip link, semantic landmarks, focus rings, labelled controls, text plus icon for statuses/flags, `aria-live` result counts, `aria-sort` headers, `aria-current` pagination, labelled dialogs with error associations, and reduced-motion support. Automated tests cover shortcuts, dialogs, and keyboard controls.
 
-Manual keyboard checklist: (1) Tab reaches **Skip to main content** first; (2) operate search, filters, sort, and multi-selects with Enter/Space, arrows, Esc; (3) `/` focuses search; (4) `j`/`k` move through row links, Enter opens; (5) submit a decision, confirm validation announcements and focus returning to the claim heading; (6) a version conflict keeps values and shows **Refresh claim**; (7) `?` opens shortcuts, Esc closes. A real-browser and screen-reader pass is still recommended.
+Manual keyboard checklist: (1) on `/queue`, Tab reaches **Skip to main content** first; (2) operate search, filters, sort, and multi-selects with Enter/Space, arrows, Esc; (3) `/` focuses search; (4) `j`/`k` move through row links, Enter opens; (5) submit a decision, confirm validation announcements and focus returning to the claim heading; (6) a version conflict keeps values and shows **Refresh claim**; (7) `?` opens shortcuts, Esc closes. A real-browser and screen-reader pass is still recommended.
 
 ## Assumptions and trade-offs
 
 - The mock service is in-memory, so decisions reset on reload; the demo stays front-end-only.
 - At 120 claims, filtering, sorting, and pagination are client-side with no virtualisation.
 - Login uses one env admin and a signed (not encrypted) cookie; no directory or roles exist.
-- The queue stays at `/`, `/dashboard` is a post-login overview, the notice banner and assistant "Simulated" chip were removed, and the header reads "Super Admin" (user requests).
+- `/` is the dashboard and `/queue` is the claims queue; the notice banner and all "Simulated" badges were removed, and the header reads "Super Admin" (user requests).
 - `cacheComponents`/`partialPrefetching` were removed; the §21.6 React Profiler check was not run in this CLI environment.
 
 ## What I would build next

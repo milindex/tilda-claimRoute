@@ -7,13 +7,14 @@ import { cn } from '@/lib/cn';
 const NAV_ITEMS = [
   {
     href: '/',
-    label: 'Queue',
-    match: (pathname: string) => pathname === '/' || pathname.startsWith('/claims'),
+    label: 'Dashboard',
+    match: (pathname: string) => pathname === '/',
   },
   {
-    href: '/dashboard',
-    label: 'Dashboard',
-    match: (pathname: string) => pathname === '/dashboard' || pathname.startsWith('/dashboard/'),
+    href: '/queue',
+    label: 'Queue',
+    match: (pathname: string) =>
+      pathname === '/queue' || pathname.startsWith('/queue/') || pathname.startsWith('/claims'),
   },
   {
     href: '/reports',

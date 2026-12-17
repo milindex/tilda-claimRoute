@@ -2,7 +2,6 @@
 
 import { memo } from 'react';
 import Link from 'next/link';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { FlagBadge } from '@/components/shared/FlagBadge';
 import { MoneyText } from '@/components/shared/MoneyText';
@@ -38,7 +37,6 @@ export const QueueCardItem = memo(function QueueCardItem({ claim, now }: QueueCa
               >
                 {claim.id}
               </Link>
-              <Badge variant="outline">Simulated</Badge>
             </div>
             <p className="text-sm text-muted-foreground">{claim.claimantName}</p>
           </div>

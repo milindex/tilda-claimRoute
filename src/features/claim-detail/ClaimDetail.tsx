@@ -43,7 +43,7 @@ function ClaimBreadcrumb({ claimId }: { claimId: string }) {
       <ol className="flex flex-wrap items-center gap-2 text-sm">
         <li>
           <Link
-            href="/"
+            href="/queue"
             className="rounded-md text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Queue
