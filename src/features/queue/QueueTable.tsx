@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import Link from 'next/link';
 import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
   useReactTable,
+  type Row,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -63,6 +64,34 @@ function sortFieldForColumn(columnId: string): QueueTableSortField | null {
   if (columnId === 'claimed') return 'amount';
   return null;
 }
+
+export interface QueueTableRowProps {
+  row: Row<ClaimListItem>;
+}
+
+/** Memoised body row so rows keep their identity while the page slice is unchanged. */
+export const QueueTableRow = memo(function QueueTableRow({ row }: QueueTableRowProps) {
+  return (
+    <TableRow className="focus-within:shadow-[inset_2px_0_0_var(--accent)]">
+      {row.getVisibleCells().map((cell) => {
+        const columnId = cell.column.id;
+        return (
+          <TableCell
+            key={cell.id}
+            className={cn(
+              isNumericColumn(columnId) && 'text-right',
+              columnId === 'claim' && 'min-w-52',
+              columnId === 'flags' && 'min-w-44',
+              columnId === 'priority' && 'w-px',
+            )}
+          >
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        );
+      })}
+    </TableRow>
+  );
+});
 
 /** Table view of the queue for md and up, built on TanStack Table v8 + shadcn Table. */
 export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) {
@@ -208,24 +237,7 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
         </TableHeader>
         <TableBody>
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} className="focus-within:shadow-[inset_2px_0_0_var(--accent)]">
-              {row.getVisibleCells().map((cell) => {
-                const columnId = cell.column.id;
-                return (
-                  <TableCell
-                    key={cell.id}
-                    className={cn(
-                      isNumericColumn(columnId) && 'text-right',
-                      columnId === 'claim' && 'min-w-52',
-                      columnId === 'flags' && 'min-w-44',
-                      columnId === 'priority' && 'w-px',
-                    )}
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                );
-              })}
-            </TableRow>
+            <QueueTableRow key={row.id} row={row} />
           ))}
         </TableBody>
       </Table>

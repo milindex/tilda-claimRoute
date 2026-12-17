@@ -28,6 +28,7 @@ export interface ClaimListItem {
   policyId: string;
   type: ClaimType;
   status: ClaimStatus;
+  denialReason: DenialReason | null;
   queue: Queue;
   claimedAmount: number;
   reserveAmount: number;
@@ -45,7 +46,6 @@ export interface ClaimDetail extends ClaimListItem {
   incidentDate: string;
   documents: Document[];
   approvedAmount: number | null;
-  denialReason: DenialReason | null;
   routingReasons: string[];
   policyStartDate: string;
   city: string;

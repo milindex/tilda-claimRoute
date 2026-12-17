@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { DEFAULT_SORT } from '@/domain/constants';
 import {
@@ -13,6 +13,7 @@ import {
 export interface QueueUrlStateResult {
   state: QueueUrlState;
   updateState: (updater: (prev: QueueUrlState) => QueueUrlState) => void;
+  setPage: (page: number) => void;
   clearFilters: () => void;
   hasActiveFilters: boolean;
 }
@@ -35,7 +36,7 @@ function sameFilters(left: QueueUrlState, right: QueueUrlState): boolean {
 }
 
 /**
- * Reads queue filters/sort from the URL and writes changes back with `router.replace`.
+ * Reads queue filters/sort/page from the URL and writes changes back with `router.replace`.
  * The URL is the single source of truth; any filter, search, or sort change resets page 1.
  */
 export function useQueueUrlState(): QueueUrlStateResult {
@@ -44,18 +45,31 @@ export function useQueueUrlState(): QueueUrlStateResult {
   const searchParams = useSearchParams();
   const searchString = searchParams.toString();
 
+  const searchStringRef = useRef(searchString);
+  useEffect(() => {
+    searchStringRef.current = searchString;
+  }, [searchString]);
+
   const state = useMemo(() => parseQueueUrl(searchString), [searchString]);
 
   const updateState = useCallback(
     (updater: (prev: QueueUrlState) => QueueUrlState) => {
-      const prev = parseQueueUrl(searchString);
+      const prev = parseQueueUrl(searchStringRef.current);
       const next = updater(prev);
       const filtersChanged = !sameFilters(prev, next);
-      const page = filtersChanged ? 1 : Math.max(1, next.page);
+      const requestedPage = Number.isFinite(next.page) ? Math.floor(next.page) : 1;
+      const page = filtersChanged ? 1 : Math.max(1, requestedPage);
       const finalState: QueueUrlState = { ...next, page };
       router.replace(`${pathname}${serialiseQueueUrl(finalState)}`, { scroll: false });
     },
-    [pathname, router, searchString],
+    [pathname, router],
+  );
+
+  const setPage = useCallback(
+    (page: number) => {
+      updateState((prev) => ({ ...prev, page }));
+    },
+    [updateState],
   );
 
   const clearFilters = useCallback(() => {
@@ -72,7 +86,7 @@ export function useQueueUrlState(): QueueUrlStateResult {
     state.sort.direction !== DEFAULT_SORT.direction;
 
   return useMemo(
-    () => ({ state, updateState, clearFilters, hasActiveFilters }),
-    [state, updateState, clearFilters, hasActiveFilters],
+    () => ({ state, updateState, setPage, clearFilters, hasActiveFilters }),
+    [state, updateState, setPage, clearFilters, hasActiveFilters],
   );
 }
