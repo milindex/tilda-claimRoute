@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MoneyText } from '@/components/shared/MoneyText';
@@ -113,17 +114,38 @@ export function AuditTimeline({ claimId, className }: AuditTimelineProps) {
             {entries.map((entry) => {
               const statusChange = getStatusChangeLabel(entry);
               const queueChange = getQueueChangeLabel(entry);
+              const isPending = entry.pending === true;
+              const valueClass = isPending ? 'text-muted-foreground' : 'text-foreground';
 
               return (
-                <li key={entry.id} className="relative space-y-2 border-l-2 border-border pl-4">
+                <li
+                  key={entry.id}
+                  aria-busy={isPending || undefined}
+                  className={cn(
+                    'relative space-y-2 border-l-2 border-border pl-4 motion-safe:animate-[timeline-in_200ms_ease-out]',
+                    isPending && 'text-muted-foreground',
+                  )}
+                >
                   <span
                     aria-hidden="true"
                     className="absolute -left-[5px] top-1.5 size-2 rounded-full bg-muted-foreground"
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {AUDIT_ACTION_LABELS[entry.action]}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3
+                        className={cn(
+                          'text-sm font-semibold',
+                          isPending ? 'text-muted-foreground' : 'text-foreground',
+                        )}
+                      >
+                        {AUDIT_ACTION_LABELS[entry.action]}
+                      </h3>
+                      {isPending ? (
+                        <Badge variant="outline" className="text-muted-foreground">
+                          Saving...
+                        </Badge>
+                      ) : null}
+                    </div>
                     <time dateTime={entry.at} className="text-xs text-muted-foreground">
                       {formatDateTime(entry.at)}
                     </time>
@@ -134,20 +156,25 @@ export function AuditTimeline({ claimId, className }: AuditTimelineProps) {
                       {statusChange ? (
                         <div className="flex flex-wrap gap-x-2">
                           <dt className="text-muted-foreground">Status</dt>
-                          <dd className="text-foreground">{statusChange}</dd>
+                          <dd className={valueClass}>{statusChange}</dd>
                         </div>
                       ) : null}
                       {queueChange ? (
                         <div className="flex flex-wrap gap-x-2">
                           <dt className="text-muted-foreground">Queue</dt>
-                          <dd className="text-foreground">{queueChange}</dd>
+                          <dd className={valueClass}>{queueChange}</dd>
                         </div>
                       ) : null}
                     </dl>
                   ) : null}
 
                   {entry.note ? (
-                    <p className="whitespace-pre-line break-words text-sm leading-relaxed text-foreground">
+                    <p
+                      className={cn(
+                        'whitespace-pre-line break-words text-sm leading-relaxed',
+                        valueClass,
+                      )}
+                    >
                       {entry.note}
                     </p>
                   ) : null}
@@ -157,7 +184,7 @@ export function AuditTimeline({ claimId, className }: AuditTimelineProps) {
                       {entry.approvedAmount !== null ? (
                         <div className="flex flex-wrap gap-x-2">
                           <dt className="text-muted-foreground">Approved amount</dt>
-                          <dd className="font-medium text-foreground">
+                          <dd className={cn('font-medium', valueClass)}>
                             <MoneyText amount={entry.approvedAmount} />
                           </dd>
                         </div>
@@ -165,9 +192,7 @@ export function AuditTimeline({ claimId, className }: AuditTimelineProps) {
                       {entry.denialReason !== null ? (
                         <div className="flex flex-wrap gap-x-2">
                           <dt className="text-muted-foreground">Denial reason</dt>
-                          <dd className="text-foreground">
-                            {DENIAL_REASON_LABELS[entry.denialReason]}
-                          </dd>
+                          <dd className={valueClass}>{DENIAL_REASON_LABELS[entry.denialReason]}</dd>
                         </div>
                       ) : null}
                     </dl>

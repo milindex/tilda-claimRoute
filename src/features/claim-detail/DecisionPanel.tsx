@@ -83,6 +83,7 @@ export function DecisionPanel({
   const decisionMutation = useDecisionMutation(claim.id);
 
   const [activeAction, setActiveAction] = useState<DialogDecisionAction | null>(null);
+  const [dialogClaim, setDialogClaim] = useState<ClaimDetail | null>(null);
   const [submissionError, setSubmissionError] = useState<InlineError | null>(null);
   const [startReviewError, setStartReviewError] = useState<InlineError | null>(null);
   const focusHeadingOnCloseRef = useRef(false);
@@ -98,8 +99,10 @@ export function DecisionPanel({
   }, [activeAction, onDecisionSuccess]);
 
   function openDialog(action: DialogDecisionAction) {
+    decisionMutation.reset();
     setSubmissionError(null);
     setStartReviewError(null);
+    setDialogClaim(claim);
     setActiveAction(action);
   }
 
@@ -107,12 +110,15 @@ export function DecisionPanel({
     if (decisionMutation.isPending) {
       return;
     }
+    decisionMutation.reset();
     setActiveAction(null);
+    setDialogClaim(null);
     setSubmissionError(null);
   }
 
   async function handleStartReview() {
     setStartReviewError(null);
+    startReviewMutation.reset();
     try {
       await startReviewMutation.mutateAsync({
         action: 'START_REVIEW',
@@ -134,6 +140,7 @@ export function DecisionPanel({
     }
 
     setSubmissionError(null);
+    decisionMutation.reset();
 
     const payload: Decision = {
       action: activeAction,
@@ -156,7 +163,9 @@ export function DecisionPanel({
     try {
       await decisionMutation.mutateAsync(payload);
       focusHeadingOnCloseRef.current = true;
+      decisionMutation.reset();
       setActiveAction(null);
+      setDialogClaim(null);
       setSubmissionError(null);
       setStartReviewError(null);
     } catch (error) {
@@ -167,6 +176,8 @@ export function DecisionPanel({
     }
   }
 
+  const showTerminalMessage = isTerminal && activeAction === null;
+
   return (
     <section
       aria-labelledby="decision-heading"
@@ -176,7 +187,7 @@ export function DecisionPanel({
         Decision
       </h2>
 
-      {isTerminal ? (
+      {showTerminalMessage ? (
         <p className="mt-3 text-sm text-foreground">
           This claim is closed. Decision: {STATUS_LABELS[claim.status]}.
         </p>
@@ -262,42 +273,42 @@ export function DecisionPanel({
               );
             })}
           </div>
-
-          {activeAction !== null ? (
-            <Dialog
-              open={activeAction !== null}
-              onOpenChange={(open) => {
-                if (!open && !decisionMutation.isPending) {
-                  closeDialog();
-                }
-              }}
-            >
-              <DialogContent
-                className={DIALOG_CONTENT_CLASSES}
-                aria-busy={decisionMutation.isPending || undefined}
-              >
-                <DialogHeader>
-                  <DialogTitle>{DIALOG_TITLES[activeAction]}</DialogTitle>
-                  <DialogDescription>{DIALOG_DESCRIPTIONS[activeAction]}</DialogDescription>
-                </DialogHeader>
-                <DecisionForm
-                  key={activeAction}
-                  action={activeAction}
-                  claim={claim}
-                  pending={decisionMutation.isPending}
-                  errorMessage={submissionError?.message ?? null}
-                  conflict={submissionError?.conflict ?? false}
-                  onRefreshClaim={onRefreshClaim}
-                  onCancel={closeDialog}
-                  onSubmit={(values) => {
-                    void handleDialogSubmit(values);
-                  }}
-                />
-              </DialogContent>
-            </Dialog>
-          ) : null}
         </>
       )}
+
+      {activeAction !== null ? (
+        <Dialog
+          open={activeAction !== null}
+          onOpenChange={(open) => {
+            if (!open && !decisionMutation.isPending) {
+              closeDialog();
+            }
+          }}
+        >
+          <DialogContent
+            className={DIALOG_CONTENT_CLASSES}
+            aria-busy={decisionMutation.isPending || undefined}
+          >
+            <DialogHeader>
+              <DialogTitle>{DIALOG_TITLES[activeAction]}</DialogTitle>
+              <DialogDescription>{DIALOG_DESCRIPTIONS[activeAction]}</DialogDescription>
+            </DialogHeader>
+            <DecisionForm
+              key={activeAction}
+              action={activeAction}
+              claim={dialogClaim ?? claim}
+              pending={decisionMutation.isPending}
+              errorMessage={submissionError?.message ?? null}
+              conflict={submissionError?.conflict ?? false}
+              onRefreshClaim={onRefreshClaim}
+              onCancel={closeDialog}
+              onSubmit={(values) => {
+                void handleDialogSubmit(values);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </section>
   );
 }

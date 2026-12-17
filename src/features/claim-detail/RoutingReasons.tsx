@@ -21,7 +21,7 @@ export function RoutingReasons({ queue, reasons, className }: RoutingReasonsProp
         Current queue: <span className="font-medium">{QUEUE_LABELS[queue]}</span>
       </p>
       {reasons.length > 0 ? (
-        <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-sm text-foreground">
+        <ol className="mt-3 list-decimal space-y-2 pl-6 text-sm text-foreground">
           {reasons.map((reason, index) => (
             <li key={`${index}-${reason}`}>{reason}</li>
           ))}

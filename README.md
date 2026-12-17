@@ -2,7 +2,7 @@
 
 Claims triage and review workspace. `AGENT.md` is the single source of truth for the build; setup choices and deviations are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-> Status: login, protected dashboard, claims queue (`/`), and claim detail with decisions (`/claims/[id]`) are built. Differentiators (P2), reports/pagination (P3), tests, Docker, P4, and P5 are next.
+> Status: login, protected dashboard, claims queue (`/`), claim detail with decisions (`/claims/[id]`), design tokens, priority score, review assistant, shortcuts, and optimistic decisions are built. Reports/pagination (P3), tests, Docker, P4, and P5 are next.
 
 ## Run locally
 

@@ -30,7 +30,7 @@ export function ErrorState({
         className,
       )}
     >
-      <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+      <span className="flex size-10 items-center justify-center rounded-full bg-danger/10 text-danger">
         <AlertTriangle aria-hidden="true" className="size-5" />
       </span>
       <div className="space-y-1">

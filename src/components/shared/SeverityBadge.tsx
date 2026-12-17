@@ -12,17 +12,17 @@ const SEVERITY_DISPLAY: Record<Severity, { label: string; icon: LucideIcon; tone
   HIGH: {
     label: 'High',
     icon: AlertTriangle,
-    tone: 'border-red-200 bg-red-50 text-red-900',
+    tone: 'border-danger/20 bg-danger/10 text-danger',
   },
   MEDIUM: {
     label: 'Medium',
     icon: AlertCircle,
-    tone: 'border-amber-200 bg-amber-50 text-amber-900',
+    tone: 'border-warning-text/20 bg-warning-bg text-warning-text',
   },
   LOW: {
     label: 'Low',
     icon: Info,
-    tone: 'border-sky-200 bg-sky-50 text-sky-900',
+    tone: 'border-border bg-muted text-foreground',
   },
 };
 

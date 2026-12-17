@@ -12,23 +12,23 @@ export interface StatusBadgeProps {
 const STATUS_DISPLAY: Record<ClaimStatus, { icon: LucideIcon; tone: string }> = {
   OPEN: {
     icon: CircleDot,
-    tone: 'border-sky-200 bg-sky-50 text-sky-900',
+    tone: 'border-border bg-muted text-foreground',
   },
   IN_REVIEW: {
     icon: Eye,
-    tone: 'border-amber-200 bg-amber-50 text-amber-900',
+    tone: 'border-warning-text/20 bg-warning-bg text-warning-text',
   },
   INFO_REQUESTED: {
     icon: HelpCircle,
-    tone: 'border-violet-200 bg-violet-50 text-violet-900',
+    tone: 'border-border bg-muted text-foreground',
   },
   APPROVED: {
     icon: CheckCircle2,
-    tone: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+    tone: 'border-success-text/20 bg-success-text/10 text-success-text',
   },
   DENIED: {
     icon: XCircle,
-    tone: 'border-red-200 bg-red-50 text-red-900',
+    tone: 'border-danger/20 bg-danger/10 text-danger',
   },
 };
 

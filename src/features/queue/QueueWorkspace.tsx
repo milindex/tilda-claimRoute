@@ -112,7 +112,7 @@ export function QueueWorkspace() {
   }, [updateState]);
 
   const handleTableSortField = useCallback(
-    (field: 'age' | 'amount') => {
+    (field: 'age' | 'amount' | 'priority') => {
       updateState((prev) => {
         if (prev.sort.field === field) {
           return {
@@ -125,7 +125,7 @@ export function QueueWorkspace() {
         }
         return {
           ...prev,
-          sort: { field, direction: field === 'amount' ? 'desc' : 'asc' },
+          sort: { field, direction: defaultSortDirection(field) },
         };
       });
     },
@@ -176,7 +176,7 @@ export function QueueWorkspace() {
             onClearFilters={clearFilters}
           />
 
-          <p aria-live="polite" className="text-sm text-muted-foreground">
+          <p aria-live="polite" className="text-sm tabular-nums text-muted-foreground">
             Showing {shown} of {total} claims
           </p>
 

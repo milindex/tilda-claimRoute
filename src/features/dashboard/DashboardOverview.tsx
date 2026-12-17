@@ -108,7 +108,7 @@ function BreakdownPanel({
       </div>
       <ul className="mt-3 divide-y divide-border">
         {rows.map((row) => (
-          <li key={row.key} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+          <li key={row.key} className="flex items-center justify-between gap-4 py-2 text-sm">
             <span className="text-foreground">{row.label}</span>
             <span className="font-medium tabular-nums text-foreground">{row.count}</span>
           </li>

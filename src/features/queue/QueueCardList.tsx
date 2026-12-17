@@ -20,7 +20,7 @@ export function QueueCardList({ claims, now }: QueueCardListProps) {
     <ul className="grid gap-3">
       {claims.map((claim) => (
         <li key={claim.id}>
-          <Card className="relative gap-4 p-4">
+          <Card className="relative gap-4 p-4 focus-within:shadow-[inset_2px_0_0_var(--accent)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -28,7 +28,7 @@ export function QueueCardList({ claims, now }: QueueCardListProps) {
                     href={`/claims/${claim.id}`}
                     data-row-link
                     aria-label={`Open claim ${claim.id} for ${claim.claimantName}`}
-                    className="rounded text-sm font-semibold text-foreground underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="rounded text-sm font-semibold text-foreground underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                   >
                     {claim.id}
                   </Link>
@@ -38,7 +38,7 @@ export function QueueCardList({ claims, now }: QueueCardListProps) {
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <MoneyText amount={claim.claimedAmount} className="text-base font-semibold" />
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {formatAgeDays(ageInDays(claim.reportedAt, now))}
                 </span>
               </div>
