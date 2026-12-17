@@ -1,0 +1,59 @@
+import type {
+  AuditEntry,
+  ClaimStatus,
+  ClaimType,
+  Decision,
+  DenialReason,
+  Document,
+  Flag,
+  Queue,
+} from '@/domain/types';
+
+import { createClaimService as createMockClaimService } from './mockClaimService';
+
+export interface ClaimService {
+  /** Returns all claims, no server-side filters. */
+  listClaims(): Promise<ClaimListItem[]>;
+  /** Throws ServiceError NOT_FOUND when the claim does not exist. */
+  getClaim(id: string): Promise<ClaimDetail>;
+  getAudit(claimId: string): Promise<AuditEntry[]>;
+  /** Returns every audit entry in the dataset (used by the reports page). */
+  listAudit(): Promise<AuditEntry[]>;
+  submitDecision(decision: Decision): Promise<{ claim: ClaimDetail; entry: AuditEntry[] }>;
+}
+
+export interface ClaimListItem {
+  id: string;
+  claimantName: string;
+  policyId: string;
+  type: ClaimType;
+  status: ClaimStatus;
+  queue: Queue;
+  claimedAmount: number;
+  reserveAmount: number;
+  reportedAt: string;
+  updatedAt: string;
+  flags: Flag[];
+  version: number;
+  injuryIndicated: boolean;
+  isSimulatedFixture: boolean;
+}
+
+export interface ClaimDetail extends ClaimListItem {
+  incidentDate: string;
+  description: string;
+  documents: Document[];
+  approvedAmount: number | null;
+  denialReason: DenialReason | null;
+  routingReasons: string[];
+  policyStartDate: string;
+  city: string;
+  state: string;
+}
+
+export function createClaimService(): ClaimService {
+  return createMockClaimService();
+}
+
+/** Default singleton service used by the UI. All instances share the module-level store. */
+export const claimService: ClaimService = createClaimService();

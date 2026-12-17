@@ -1,4 +1,12 @@
-import type { ClaimStatus, ClaimType, DenialReason, DocumentType, FlagCode, Queue } from './types';
+import type {
+  ClaimStatus,
+  ClaimType,
+  DenialReason,
+  DocumentType,
+  FlagCode,
+  Queue,
+  Severity,
+} from './types';
 
 export const AMOUNT_RANGE: Record<ClaimType, { min: number; max: number; median: number }> = {
   AUTO: { min: 300, max: 25000, median: 4000 },
@@ -15,6 +23,12 @@ export const DENIAL_NOTE_MIN_LENGTH = 10;
 export const NOTE_MIN_LENGTH = 10;
 export const SEARCH_DEBOUNCE_MS = 250;
 export const DEFAULT_SORT = { field: 'age', direction: 'asc' } as const; // oldest first
+export const PAGE_SIZE = 25;
+
+/** Priority score points per flag severity (AGENT.md Section 21.7). */
+export const FLAG_POINTS: Record<Severity, number> = { HIGH: 30, MEDIUM: 15, LOW: 5 };
+/** Maximum age points a claim can earn in the priority score (Section 21.7). */
+export const AGE_POINTS_CAP = 60;
 
 export const QUEUE_LABELS: Record<Queue, string> = {
   FAST_TRACK: 'Fast track',
