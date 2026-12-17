@@ -33,8 +33,9 @@ A claims adjuster at a general insurer handling auto and property claims. They w
 - Gates the app behind an env-based admin login with a signed HttpOnly cookie.
 - Shows a protected `/` dashboard overview and a paginated, filterable, sortable queue at `/queue`.
 - Searches by ID, claimant, policy, or description with deferred filtering and URL-synced state.
+- Header quick search finds claims by ID, name, or combined tokens.
 - Shows claim detail with amounts, priority score, expandable flags, routing reasons, documents, and audit timeline.
-- Registers new claims at `/claims/new` (validated form; reuses or creates the policy, flags, routing, and opening audit entries).
+- Registers claims at `/claims/new` (validated form; policy reuse/create, flags, routing, opening audit).
 - Supports start review, request/mark info received, reroute, approve, deny, and add note with validated dialogs, conflict handling, and optimistic rollback.
 - Adds a simulated review assistant, shortcuts (`/`, `j`, `k`, `?`, `Esc`), and `/reports`.
 
@@ -105,7 +106,7 @@ Covered: domain rules (flags, routing, lifecycle, decisions, audit, selectors, U
 
 The shell has a skip link, semantic landmarks, focus rings, labelled controls, text plus icon for statuses/flags, `aria-live` result counts, `aria-sort` headers, `aria-current` pagination, labelled dialogs with error associations, and reduced-motion support. Automated tests cover shortcuts, dialogs, and keyboard controls.
 
-Manual keyboard checklist: (1) on `/queue`, Tab reaches **Skip to main content** first; (2) operate search, filters, sort, and multi-selects with Enter/Space, arrows, Esc; (3) `/` focuses search; (4) `j`/`k` move through row links, Enter opens; (5) submit a decision, confirm validation announcements and focus returning to the claim heading; (6) a version conflict keeps values and shows **Refresh claim**; (7) `?` opens shortcuts, Esc closes. A real-browser and screen-reader pass is still recommended.
+Keyboard checklist: (1) on `/queue`, Tab reaches **Skip to main content** first; (2) operate search, filters, sort, and multi-selects with Enter/Space, arrows, Esc; (3) `/` focuses search; (4) `j`/`k` move through row links, Enter opens; (5) submit a decision, confirm validation announcements and focus returning to the claim heading; (6) a version conflict keeps values and shows **Refresh claim**; (7) `?` opens shortcuts, Esc closes. A real-browser and screen-reader pass is recommended.
 
 ## Assumptions and trade-offs
 
