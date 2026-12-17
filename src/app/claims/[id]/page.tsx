@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { ClaimDetail } from '@/features/claim-detail/ClaimDetail';
 import { requireSession } from '@/lib/auth/session';
 import { isServiceError } from '@/lib/format';
@@ -35,10 +34,12 @@ export default async function ClaimPage({ params, searchParams }: ClaimPageProps
     try {
       initialClaim = await claimService.getClaim(id);
     } catch (error) {
-      if (isServiceError(error) && error.code === 'NOT_FOUND') {
-        notFound();
+      // Claims registered in the browser live in the client-side mock store only, so a
+      // server-side miss falls through to the client query (which renders not-found when
+      // the claim is missing there too).
+      if (!(isServiceError(error) && error.code === 'NOT_FOUND')) {
+        throw error;
       }
-      throw error;
     }
   }
 

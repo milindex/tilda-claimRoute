@@ -1,7 +1,11 @@
+import { createAuditEntry } from '@/domain/audit';
+import { AMOUNT_RANGE } from '@/domain/constants';
 import { applyDecision } from '@/domain/decisions';
-import type { AuditEntry, Claim, Decision, Policy } from '@/domain/types';
+import { computeFlags } from '@/domain/flags';
+import { routeClaim } from '@/domain/routing';
+import type { AuditEntry, Claim, ClaimStatus, Decision, Policy } from '@/domain/types';
 
-import type { ClaimDetail, ClaimListItem, ClaimService } from './claimService';
+import type { ClaimDetail, ClaimListItem, ClaimService, CreateClaimInput } from './claimService';
 import { ServiceError } from './errors';
 import { getStore } from './serviceStore';
 
@@ -130,6 +134,31 @@ function previousClaimSequence(audit: readonly AuditEntry[], claimId: string): n
   return max;
 }
 
+const OPEN_STATUSES: readonly ClaimStatus[] = ['OPEN', 'IN_REVIEW', 'INFO_REQUESTED'];
+
+function validationError(message: string): never {
+  throw new ServiceError('VALIDATION_FAILED', message);
+}
+
+function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function nextClaimId(claims: readonly Claim[]): string {
+  let max = 0;
+  for (const claim of claims) {
+    const match = /^CLM-2026-(\d+)$/.exec(claim.id);
+    if (!match) continue;
+    const digits = match[1];
+    if (digits === undefined) continue;
+    const value = Number(digits);
+    if (Number.isFinite(value) && value > max) max = value;
+  }
+  return `CLM-2026-${String(max + 1).padStart(4, '0')}`;
+}
+
 /**
  * In-memory ClaimService with simulated latency and outage probability (AGENT.md Section 8.2).
  * All instances share the module-level store from serviceStore.ts. Every method returns deep
@@ -175,6 +204,156 @@ export function createClaimService(): ClaimService {
         return 0;
       });
       return structuredClone(entries);
+    },
+
+    async createClaim(input: CreateClaimInput): Promise<ClaimDetail> {
+      await waitLatency();
+
+      const claimantName = typeof input.claimantName === 'string' ? input.claimantName.trim() : '';
+      if (claimantName.length < 2 || claimantName.length > 100) {
+        validationError("Enter the claimant's name (2 to 100 characters).");
+      }
+
+      const policyId =
+        typeof input.policyId === 'string' ? input.policyId.trim().toUpperCase() : '';
+      if (!/^POL-\d{6}$/.test(policyId)) {
+        validationError('Policy ID must look like POL-123456.');
+      }
+
+      if (input.type !== 'AUTO' && input.type !== 'PROPERTY') {
+        validationError('Choose a valid claim type.');
+      }
+
+      const incidentDate = typeof input.incidentDate === 'string' ? input.incidentDate.trim() : '';
+      if (!isValidIsoDate(incidentDate)) {
+        validationError('Enter a valid incident date.');
+      }
+
+      const nowIso = new Date().toISOString();
+      if (incidentDate > nowIso.slice(0, 10)) {
+        validationError('Incident date cannot be in the future.');
+      }
+
+      const description = typeof input.description === 'string' ? input.description.trim() : '';
+      if (description.length < 10 || description.length > 1000) {
+        validationError('Enter a description of 10 to 1000 characters.');
+      }
+
+      const { claimedAmount } = input;
+      if (
+        typeof claimedAmount !== 'number' ||
+        !Number.isInteger(claimedAmount) ||
+        claimedAmount <= 0 ||
+        claimedAmount > 10_000_000
+      ) {
+        validationError('Enter the claimed amount as a whole number of dollars greater than 0.');
+      }
+
+      const injuryIndicated = input.injuryIndicated === true;
+      const store = getStore();
+
+      const existingPolicy = store.policies.find((item) => item.id === policyId);
+      let policy: Policy;
+      if (existingPolicy) {
+        if (existingPolicy.productType !== input.type) {
+          validationError("Claim type does not match the existing policy's product type.");
+        }
+        policy = existingPolicy;
+      } else {
+        const startDate =
+          typeof input.policyStartDate === 'string' ? input.policyStartDate.trim() : '';
+        if (!isValidIsoDate(startDate)) {
+          validationError('Enter a valid policy start date for the new policy.');
+        }
+        if (startDate > incidentDate) {
+          validationError('Policy start date cannot be after the incident date.');
+        }
+        policy = {
+          id: policyId,
+          holderName: claimantName,
+          productType: input.type,
+          startDate,
+          city: 'Unknown',
+          state: 'NA',
+        };
+        store.policies = [...store.policies, policy];
+      }
+
+      const claimId = nextClaimId(store.claims);
+      const otherOpenClaims = store.claims.filter(
+        (other) => other.policyId === policyId && OPEN_STATUSES.includes(other.status),
+      );
+
+      const baseClaim: Claim = {
+        id: claimId,
+        policyId,
+        claimantName,
+        type: policy.productType,
+        incidentDate,
+        reportedAt: nowIso,
+        description,
+        claimedAmount,
+        injuryIndicated,
+        documents: [],
+        status: 'OPEN',
+        queue: 'FAST_TRACK',
+        reserveAmount: claimedAmount,
+        approvedAmount: null,
+        denialReason: null,
+        flags: [],
+        routingReasons: [],
+        version: 1,
+        isSimulatedFixture: false,
+        updatedAt: nowIso,
+      };
+
+      const flags = computeFlags(baseClaim, {
+        policyStartDate: policy.startDate,
+        otherOpenClaims,
+        medianAmountForType: AMOUNT_RANGE[policy.productType].median,
+      });
+      const routing = routeClaim(baseClaim, flags);
+
+      const nextEntryNumber = nextAuditEntryNumber(store.audit);
+      const entries: AuditEntry[] = [
+        createAuditEntry({
+          entryNumber: nextEntryNumber,
+          claimId,
+          sequence: 1,
+          action: 'CLAIM_OPENED',
+          at: nowIso,
+          fromStatus: null,
+          toStatus: 'OPEN',
+          fromQueue: null,
+          toQueue: null,
+        }),
+        createAuditEntry({
+          entryNumber: nextEntryNumber + 1,
+          claimId,
+          sequence: 2,
+          action: 'ROUTED',
+          at: nowIso,
+          fromStatus: 'OPEN',
+          toStatus: 'OPEN',
+          fromQueue: null,
+          toQueue: routing.queue,
+        }),
+      ];
+
+      const claim: Claim = {
+        ...baseClaim,
+        queue: routing.queue,
+        flags,
+        routingReasons: routing.reasons,
+        version: 1 + entries.length,
+      };
+
+      store.claims = [...store.claims, claim].sort((a, b) =>
+        a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+      );
+      store.audit = [...store.audit, ...entries];
+
+      return structuredClone(toClaimDetail(claim, policy));
     },
 
     async submitDecision(decision: Decision): Promise<{ claim: ClaimDetail; entry: AuditEntry[] }> {

@@ -34,6 +34,7 @@ A claims adjuster at a general insurer handling auto and property claims. They w
 - Shows a protected `/` dashboard overview and a paginated, filterable, sortable queue at `/queue`.
 - Searches by ID, claimant, policy, or description with deferred filtering and URL-synced state.
 - Shows claim detail with amounts, priority score, expandable flags, routing reasons, documents, and audit timeline.
+- Registers new claims at `/claims/new` (validated form; reuses or creates the policy, flags, routing, and opening audit entries).
 - Supports start review, request/mark info received, reroute, approve, deny, and add note with validated dialogs, conflict handling, and optimistic rollback.
 - Adds a simulated review assistant, shortcuts (`/`, `j`, `k`, `?`, `Esc`), and `/reports`.
 
@@ -41,7 +42,7 @@ A claims adjuster at a general insurer handling auto and property claims. They w
 
 ```
 src/
-  app/         Routes (/login, /, /queue, /claims/[id], /reports), proxy.ts, layout, providers
+  app/         Routes (/login, /, /queue, /claims/new, /claims/[id], /reports), proxy.ts, layout, providers
   domain/      Pure rules: flags, routing, lifecycle, decisions, audit, selectors, urlState, scoring, assistant, paginate, reports
   services/    ClaimService interface, mock implementation, in-memory store, errors
   data/        Seeded Faker generators, description bank, 12 fixtures, buildDataset
@@ -50,7 +51,7 @@ src/
   lib/         Formatting, cn helper, auth session/actions, query client
 ```
 
-`domain/` is pure logic; `services/` is the only data access point and returns deep copies; `features/` combines domain rules with TanStack Query hooks; `app/` wires routes, session protection, and the shell.
+`domain/` is pure logic; `services/` is the only data access point (deep copies); `features/` combines rules with TanStack Query; `app/` wires routes, auth, and the shell.
 
 ## Data flow
 
@@ -108,19 +109,19 @@ Manual keyboard checklist: (1) on `/queue`, Tab reaches **Skip to main content**
 
 ## Assumptions and trade-offs
 
-- The mock service is in-memory, so decisions reset on reload; the demo stays front-end-only.
+- The mock service is in-memory, so decisions and newly registered claims reset on reload; the demo stays front-end-only.
 - At 120 claims, filtering, sorting, and pagination are client-side with no virtualisation.
 - Login uses one env admin and a signed (not encrypted) cookie; no directory or roles exist.
 - `/` is the dashboard and `/queue` is the claims queue; the notice banner and all "Simulated" badges were removed, and the header reads "Super Admin" (user requests).
-- `cacheComponents`/`partialPrefetching` were removed; the §21.6 React Profiler check was not run in this CLI environment.
+- `cacheComponents`/`partialPrefetching` were removed; the §21.6 React Profiler check was not run.
 
 ## What I would build next
 
 - Real backend with PostgreSQL, server-side pagination, and API routes.
-- Append-only audit with hash chaining; real auth with hashing, RBAC, and reviewer identity.
-- Document storage, upload, and viewing; multi-tenant isolation; audit exports.
-- Observability, configurable routing rules in a database, and Playwright E2E/visual tests.
-- Virtualisation, CSV export, debug telemetry, and a query worker if not yet shipped.
+- Hash-chained audit; real auth with hashing, RBAC, and reviewer identity.
+- Document storage and viewing; multi-tenant isolation; audit exports.
+- Observability, configurable routing rules, and E2E/visual tests.
+- Virtualisation and saved views if not yet shipped.
 
 ## Known limitations
 
