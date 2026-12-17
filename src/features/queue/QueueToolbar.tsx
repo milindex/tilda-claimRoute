@@ -149,14 +149,14 @@ export function QueueToolbar({
             placeholder="Claim ID, claimant, policy, or description"
             maxLength={80}
             autoComplete="off"
-            className="min-h-11 pr-11 pl-9 text-sm md:min-h-8"
+            className="min-h-11 pr-12 pl-8 text-sm md:min-h-8"
           />
           {searchText.length > 0 ? (
             <button
               type="button"
               aria-label="Clear search"
               onClick={handleClearSearch}
-              className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:size-8"
+              className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out md:size-8"
             >
               <X aria-hidden="true" className="size-4" />
             </button>

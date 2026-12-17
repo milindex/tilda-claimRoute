@@ -138,7 +138,7 @@ export function MultiSelectFilter({
         aria-expanded={open}
         aria-controls={listboxId}
         aria-label={`${label}: ${accessibleSummary}`}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8 md:w-auto"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out md:min-h-8 md:w-auto"
         onClick={() => {
           if (open) {
             setOpen(false);
@@ -172,7 +172,7 @@ export function MultiSelectFilter({
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            'size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150',
+            'size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out',
             open && 'rotate-180',
           )}
         />
@@ -184,7 +184,7 @@ export function MultiSelectFilter({
           role="listbox"
           aria-multiselectable="true"
           aria-label={label}
-          className="absolute top-full right-0 z-30 mt-1 max-h-72 w-max min-w-full max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className="absolute top-full right-0 z-30 mt-1 max-h-72 w-max min-w-full max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground"
         >
           {options.map((option, index) => {
             const isSelected = selected.includes(option.value);
@@ -250,7 +250,7 @@ export function MultiSelectFilter({
                   className={cn(
                     'flex size-4 shrink-0 items-center justify-center rounded border',
                     isSelected
-                      ? 'border-primary bg-primary text-primary-foreground'
+                      ? 'border-foreground bg-foreground text-background'
                       : 'border-input bg-background',
                   )}
                 >

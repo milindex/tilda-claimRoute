@@ -1,30 +1,34 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { cn } from '@/lib/cn';
 import { getServiceErrorMessage } from '@/lib/format';
 import { AmountPanel } from './AmountPanel';
+import { AssistantPanel } from './AssistantPanel';
 import { AuditTimeline } from './AuditTimeline';
 import { ClaimHeader } from './ClaimHeader';
 import { DecisionPanel } from './DecisionPanel';
 import { DocumentList } from './DocumentList';
 import { FlagList } from './FlagList';
+import { PriorityScore } from './PriorityScore';
 import { RoutingReasons } from './RoutingReasons';
 import { useClaimQuery } from './useClaimQuery';
 import type { ClaimDetail as ClaimDetailData } from '@/services/claimService';
 
 const PANEL_POSITIONS = {
-  header: 'order-1 lg:col-start-1 lg:row-start-1',
-  amount: 'order-2 lg:col-start-2 lg:row-start-1',
-  flags: 'order-3 lg:col-start-2 lg:row-start-2',
-  routing: 'order-4 lg:col-start-2 lg:row-start-3',
-  decision: 'order-5 lg:col-start-2 lg:row-start-4',
-  description: 'order-6 lg:col-start-1 lg:row-start-2',
-  documents: 'order-7 lg:col-start-1 lg:row-start-3',
-  audit: 'order-8 lg:col-start-1 lg:row-start-4',
+  header: 'order-1 lg:order-none',
+  amount: 'order-2 lg:order-none',
+  priority: 'order-3 lg:order-none',
+  flags: 'order-4 lg:order-none',
+  routing: 'order-5 lg:order-none',
+  assistant: 'order-6 lg:order-none',
+  decision: 'order-7 lg:order-none',
+  description: 'order-8 lg:order-none',
+  documents: 'order-9 lg:order-none',
+  audit: 'order-10 lg:order-none',
 } as const;
 
 export interface ClaimDetailProps {
@@ -92,6 +96,8 @@ function ClaimDetailSkeleton() {
             <SkeletonPanel rows={3} />
             <SkeletonPanel rows={2} />
             <SkeletonPanel rows={5} />
+            <SkeletonPanel rows={3} />
+            <SkeletonPanel rows={5} />
           </div>
         </div>
       </div>
@@ -107,6 +113,8 @@ export function ClaimDetail({ claimId, initialClaim, simulateError }: ClaimDetai
     error,
     refetch,
   } = useClaimQuery(claimId, initialClaim, simulateError);
+
+  const now = useMemo(() => new Date(), []);
 
   const handleDecisionSuccess = useCallback(() => {
     document.getElementById('claim-heading')?.focus();
@@ -139,48 +147,56 @@ export function ClaimDetail({ claimId, initialClaim, simulateError }: ClaimDetai
     <div className="space-y-6">
       <ClaimBreadcrumb claimId={claim.id} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <ClaimHeader claim={claim} className={PANEL_POSITIONS.header} />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-6">
+          <ClaimHeader claim={claim} className={PANEL_POSITIONS.header} />
 
-        <AmountPanel claim={claim} className={PANEL_POSITIONS.amount} />
+          <section
+            aria-labelledby="description-heading"
+            className={cn(
+              'min-w-0 rounded-xl border border-border bg-card p-4 md:p-6',
+              PANEL_POSITIONS.description,
+            )}
+          >
+            <h2 id="description-heading" className="text-xl font-semibold text-foreground">
+              Description
+            </h2>
+            <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-foreground">
+              {claim.description}
+            </p>
+          </section>
 
-        <FlagList flags={claim.flags} className={PANEL_POSITIONS.flags} />
+          <DocumentList
+            documents={claim.documents}
+            incidentDate={claim.incidentDate}
+            className={PANEL_POSITIONS.documents}
+          />
 
-        <RoutingReasons
-          queue={claim.queue}
-          reasons={claim.routingReasons}
-          className={PANEL_POSITIONS.routing}
-        />
+          <AuditTimeline claimId={claim.id} className={PANEL_POSITIONS.audit} />
+        </div>
 
-        <DecisionPanel
-          claim={claim}
-          onDecisionSuccess={handleDecisionSuccess}
-          onRefreshClaim={handleRefreshClaim}
-          className={PANEL_POSITIONS.decision}
-        />
+        <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-6">
+          <AmountPanel claim={claim} className={PANEL_POSITIONS.amount} />
 
-        <section
-          aria-labelledby="description-heading"
-          className={cn(
-            'min-w-0 rounded-xl border border-border bg-card p-4 md:p-6',
-            PANEL_POSITIONS.description,
-          )}
-        >
-          <h2 id="description-heading" className="text-xl font-semibold text-foreground">
-            Description
-          </h2>
-          <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-foreground">
-            {claim.description}
-          </p>
-        </section>
+          <PriorityScore claim={claim} now={now} className={PANEL_POSITIONS.priority} />
 
-        <DocumentList
-          documents={claim.documents}
-          incidentDate={claim.incidentDate}
-          className={PANEL_POSITIONS.documents}
-        />
+          <FlagList flags={claim.flags} className={PANEL_POSITIONS.flags} />
 
-        <AuditTimeline claimId={claim.id} className={PANEL_POSITIONS.audit} />
+          <RoutingReasons
+            queue={claim.queue}
+            reasons={claim.routingReasons}
+            className={PANEL_POSITIONS.routing}
+          />
+
+          <AssistantPanel claim={claim} className={PANEL_POSITIONS.assistant} />
+
+          <DecisionPanel
+            claim={claim}
+            onDecisionSuccess={handleDecisionSuccess}
+            onRefreshClaim={handleRefreshClaim}
+            className={PANEL_POSITIONS.decision}
+          />
+        </div>
       </div>
     </div>
   );

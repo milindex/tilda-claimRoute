@@ -12,19 +12,19 @@ export interface QueueBadgeProps {
 const QUEUE_DISPLAY: Record<Queue, { icon: LucideIcon; tone: string }> = {
   FAST_TRACK: {
     icon: Zap,
-    tone: 'border-teal-200 bg-teal-50 text-teal-900',
+    tone: 'border-border bg-muted text-foreground',
   },
   STANDARD: {
     icon: ClipboardList,
-    tone: 'border-slate-200 bg-slate-50 text-slate-800',
+    tone: 'border-border bg-muted text-foreground',
   },
   SPECIALIST_INJURY: {
     icon: HeartPulse,
-    tone: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-900',
+    tone: 'border-border bg-muted text-foreground',
   },
   INVESTIGATE: {
     icon: ShieldAlert,
-    tone: 'border-amber-200 bg-amber-50 text-amber-900',
+    tone: 'border-warning-text/20 bg-warning-bg text-warning-text',
   },
 };
 

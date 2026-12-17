@@ -130,6 +130,8 @@ export interface AuditEntry {
   note: string | null;
   denialReason: DenialReason | null;
   approvedAmount: number | null;
+  /** True for an optimistic entry shown while a decision is being saved (Section 21.4). */
+  pending?: boolean;
 }
 
 export interface Decision {

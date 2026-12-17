@@ -44,7 +44,7 @@ export function DocumentList({ documents, incidentDate, className }: DocumentLis
                   </p>
                 </div>
                 {dateMismatch && document.extractedIncidentDate !== null ? (
-                  <p className="flex items-start gap-1.5 text-sm font-medium text-destructive">
+                  <p className="flex items-start gap-2 text-sm font-medium text-danger">
                     <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                     <span>
                       Extracted incident date: {formatDate(document.extractedIncidentDate)} (differs

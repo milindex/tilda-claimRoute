@@ -6,7 +6,7 @@ export function SimulatedNotice({ className }: { className?: string }) {
     <div
       role="note"
       className={cn(
-        'flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900',
+        'flex items-start gap-2 rounded-lg border border-warning-text/20 bg-warning-bg px-3 py-2 text-sm text-warning-text',
         className,
       )}
     >

@@ -14,7 +14,7 @@ export function FlagBadge({ flag, className }: FlagBadgeProps) {
     <Badge
       variant="outline"
       title={flag.detail}
-      className={cn('border-border bg-muted/60 text-foreground', className)}
+      className={cn('border-border bg-muted text-foreground', className)}
     >
       <Flag aria-hidden="true" />
       {flag.label}

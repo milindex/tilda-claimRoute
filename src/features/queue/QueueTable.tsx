@@ -23,33 +23,42 @@ import { MoneyText } from '@/components/shared/MoneyText';
 import { QueueBadge } from '@/components/shared/QueueBadge';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ageInDays, type SortState } from '@/domain/selectors';
+import { priorityScore } from '@/domain/scoring';
 import { cn } from '@/lib/cn';
 import { formatAgeDays } from '@/lib/format';
 import type { ClaimListItem } from '@/services/claimService';
 import { CLAIM_TYPE_LABELS } from './queueOptions';
 
+type QueueTableSortField = 'age' | 'amount' | 'priority';
+
 export interface QueueTableProps {
   claims: ClaimListItem[];
   sort: SortState;
   now: Date;
-  onSortField: (field: 'age' | 'amount') => void;
+  onSortField: (field: QueueTableSortField) => void;
 }
 
 const columnHelper = createColumnHelper<ClaimListItem>();
 
 function ariaSortValue(
   sort: SortState,
-  field: 'age' | 'amount',
+  field: QueueTableSortField,
 ): 'ascending' | 'descending' | 'none' {
   if (sort.field !== field) return 'none';
   return sort.direction === 'asc' ? 'ascending' : 'descending';
 }
 
 function isNumericColumn(columnId: string): boolean {
-  return columnId === 'claimed' || columnId === 'reserve' || columnId === 'age';
+  return (
+    columnId === 'priority' ||
+    columnId === 'claimed' ||
+    columnId === 'reserve' ||
+    columnId === 'age'
+  );
 }
 
-function sortFieldForColumn(columnId: string): 'age' | 'amount' | null {
+function sortFieldForColumn(columnId: string): QueueTableSortField | null {
+  if (columnId === 'priority') return 'priority';
   if (columnId === 'age') return 'age';
   if (columnId === 'claimed') return 'amount';
   return null;
@@ -58,7 +67,7 @@ function sortFieldForColumn(columnId: string): 'age' | 'amount' | null {
 /** Table view of the queue for md and up, built on TanStack Table v8 + shadcn Table. */
 export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) {
   const columns = useMemo(() => {
-    const sortIconFor = (field: 'age' | 'amount') => {
+    const sortIconFor = (field: QueueTableSortField) => {
       if (sort.field !== field) {
         return <ArrowUpDown aria-hidden="true" className="size-3.5 text-muted-foreground" />;
       }
@@ -69,11 +78,11 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
       );
     };
 
-    const sortableHeader = (label: string, field: 'age' | 'amount') => (
+    const sortableHeader = (label: string, field: QueueTableSortField) => (
       <button
         type="button"
         onClick={() => onSortField(field)}
-        className="inline-flex min-h-11 items-center gap-1 rounded px-1 text-sm font-medium text-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+        className="inline-flex min-h-11 items-center gap-1 rounded px-1 text-sm font-medium text-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out md:min-h-8"
       >
         {label}
         {sortIconFor(field)}
@@ -92,7 +101,7 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
                 href={`/claims/${claim.id}`}
                 data-row-link
                 aria-label={`Open claim ${claim.id} for ${claim.claimantName}`}
-                className="w-fit rounded text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="w-fit rounded text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
               >
                 {claim.id}
               </Link>
@@ -141,6 +150,11 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
           );
         },
       }),
+      columnHelper.accessor((row) => priorityScore(row, now).total, {
+        id: 'priority',
+        header: () => sortableHeader('Priority', 'priority'),
+        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+      }),
       columnHelper.accessor('claimedAmount', {
         id: 'claimed',
         header: () => sortableHeader('Claimed', 'amount'),
@@ -154,7 +168,7 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
       columnHelper.accessor((row) => ageInDays(row.reportedAt, now), {
         id: 'age',
         header: () => sortableHeader('Age', 'age'),
-        cell: (info) => formatAgeDays(info.getValue()),
+        cell: (info) => <span className="tabular-nums">{formatAgeDays(info.getValue())}</span>,
       }),
     ];
   }, [now, onSortField, sort]);
@@ -168,7 +182,7 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
-      <Table className="min-w-[860px]">
+      <Table className="min-w-[900px]">
         <caption className="sr-only">Claims in the review queue</caption>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
@@ -194,7 +208,7 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
         </TableHeader>
         <TableBody>
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
+            <TableRow key={row.id} className="focus-within:shadow-[inset_2px_0_0_var(--accent)]">
               {row.getVisibleCells().map((cell) => {
                 const columnId = cell.column.id;
                 return (
@@ -204,6 +218,7 @@ export function QueueTable({ claims, sort, now, onSortField }: QueueTableProps) 
                       isNumericColumn(columnId) && 'text-right',
                       columnId === 'claim' && 'min-w-52',
                       columnId === 'flags' && 'min-w-44',
+                      columnId === 'priority' && 'w-px',
                     )}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

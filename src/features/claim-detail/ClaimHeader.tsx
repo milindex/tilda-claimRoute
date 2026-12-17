@@ -26,7 +26,7 @@ export function ClaimHeader({ claim, className }: ClaimHeaderProps) {
         <h1
           id="claim-heading"
           tabIndex={-1}
-          className="rounded-md text-xl font-semibold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="rounded-md text-[28px] font-semibold leading-tight tracking-[-0.01em] tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {claim.id}
         </h1>
@@ -44,7 +44,7 @@ export function ClaimHeader({ claim, className }: ClaimHeaderProps) {
         </div>
         <div className="min-w-0 space-y-1">
           <dt className="text-xs font-medium text-muted-foreground">Policy</dt>
-          <dd className="break-words text-foreground">{claim.policyId}</dd>
+          <dd className="break-words tabular-nums text-foreground">{claim.policyId}</dd>
         </div>
         <div className="min-w-0 space-y-1">
           <dt className="text-xs font-medium text-muted-foreground">Claim type</dt>
@@ -52,13 +52,13 @@ export function ClaimHeader({ claim, className }: ClaimHeaderProps) {
         </div>
         <div className="min-w-0 space-y-1">
           <dt className="text-xs font-medium text-muted-foreground">Incident date</dt>
-          <dd className="text-foreground">
+          <dd className="tabular-nums text-foreground">
             <time dateTime={claim.incidentDate}>{formatDate(claim.incidentDate)}</time>
           </dd>
         </div>
         <div className="min-w-0 space-y-1">
           <dt className="text-xs font-medium text-muted-foreground">Reported</dt>
-          <dd className="text-foreground">
+          <dd className="tabular-nums text-foreground">
             <time dateTime={claim.reportedAt}>{formatDateTime(claim.reportedAt)}</time>
           </dd>
         </div>
