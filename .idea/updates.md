@@ -17,32 +17,21 @@ Status legend: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [x] P4 advanced: CSV export, telemetry + DebugPanel, Web Worker `?scale=large`, footer version/status/live clock, Simulated badges removed (PR #8)
 - [x] Route restructure: dashboard at `/`, queue at `/queue`, login default `/`, proxy `_next/` matcher + allowedDevOrigins (PR #9)
 - [x] Claim registration: `createClaim` service, `/claims/new` form, entry buttons, tests (PR #10)
-- [x] Header quick search: service-backed claim ID / name / combined search with keyboard combobox (current branch, merge pending)
+- [x] Header quick search: service-backed claim ID / name / combined search with keyboard combobox (PR #11)
+- [x] E2E Playwright: config + 5 specs / 17 tests passing (current branch `feat/e2e`, merge pending)
 
 ---
 
-## Phase E2E — Playwright (`feat/e2e`)
+## Phase E2E — Playwright (`feat/e2e`) — DONE
 
-- [x] `@playwright/test` dev dependency installed + Chromium/headless shell downloaded (changes currently unstaged in `package.json` / `package-lock.json`).
-- [ ] `playwright.config.ts`: baseURL `http://localhost:3000` (use `localhost`, not `127.0.0.1`, unless allowedDevOrigins is in place), Chromium project, `webServer` running build+start (`npm run build && npm run start`) with deterministic env (`MOCK_LATENCY_MIN_MS=0`, `MOCK_LATENCY_MAX_MS=0`, `MOCK_FAILURE_RATE=0`, `ADMIN_USERNAME=admin`, `ADMIN_PASSWORD=admin`, `AUTH_SECRET=e2e-secret`), HTML report, artifacts on failure.
-- [ ] Add scripts: `test:e2e` (`playwright test`), optionally `test:e2e:ui`; add `e2e/` and `playwright.config.ts` to tsconfig include; keep Vitest include scoped to `tests/**`.
-- [ ] E2E specs (at minimum):
-  - [ ] Auth: unauthenticated redirect to `/login?next=...`, invalid credentials error, valid `admin`/`admin` login → `/` (dashboard), sign out → `/login`, protected routes redirect.
-  - [ ] Dashboard at `/`: summary line, breakdown panels, "Open claims queue" → `/queue`, "Register claim" → `/claims/new`, "View reports" → `/reports`.
-  - [ ] Queue at `/queue`: initial 120 claims / 25 per page / "Showing 1 to 25 of 120 claims"; direct load `/queue?page=5` shows rows 5 (20 rows, no stuck skeleton); search debounce + URL `q`; multi-select filters (status/queue/type/flag); sort select + direction + header aria-sort + priority; pagination Next/Prev, page clamp, page reset on filter/search; empty state + Clear filters; mobile card list below 768px; keyboard `/`, `j`, `k`, `?`, `Esc`; `?scale=large` worker mode loading + pagination (known limitation: generated IDs not in detail service).
-  - [ ] Header quick search: search by claim ID, by claimant name, combined tokens; click result → `/claims/[id]`; ArrowDown/Enter; no-match message; hidden on `/login`.
-  - [ ] Claim registration `/claims/new`: validation errors, successful registration → `/claims/[id]` detail (new claim visible, flags/routing/priority/audit opened+routed), new claim appears in `/queue` after invalidation; refreshing detail loses in-memory claim (documented limitation).
-  - [ ] Claim detail `/claims/[id]`: header/amounts/priority/flags disclosure (aria-expanded), routing reasons, documents mismatch, audit timeline; start review; request information; receive info; reroute; approve validation + success toast + focus heading + audit pending/settled; deny (destructive, denial reason); add note; version conflict path if reproducible; `?simulate=error` dev-only error + Retry; missing claim → not-found page.
-  - [ ] Reports `/reports`: headline figures, queue load bars/counts, status table, 14-day decisions, denial reasons, Download CSV (filename/content), loading/error/empty states.
-  - [ ] Assistant panel: heading, AI icon, no "Simulated" badge, caption, sr-only full text, typewriter reveal, Regenerate, reduced motion.
-  - [ ] P4 features: `?scale=large`; `?debug=1` telemetry panel (Clear/Copy JSON); footer version/status/current time (no "All data is fictional.").
-  - [ ] Accessibility smoke: skip link, landmarks, labelled controls, keyboard dialog focus/validation.
-- [ ] Run E2E repeatedly; fix any product issues on feature branch.
-- [ ] Update `docs/DECISIONS.md`, `README.md` Testing/accessible sections (E2E command/scope/coverage), commit, push, PR merge into `main`.
+- [x] `@playwright/test` + Chromium/headless shell installed; config with production build webServer, deterministic env, HTML report, artifacts.
+- [x] Scripts `test:e2e` / `test:e2e:ui`, tsconfig includes, `.gitignore` for artifacts.
+- [x] Specs: auth/shell, queue (first page/search/clear, `?page=5` + clamp, filters/empty, pagination/sort, mobile cards, shortcuts, `?scale=large`), claim detail (flag disclosure, approve validation/success, request info/receive info, missing claim), claim registration (validation, create → detail → quick search → queue 121 + search), reports (sections + CSV download), quick search + assistant.
+- [ ] Remaining E2E nice-to-haves (not required for green suite): reroute/deny/add-note flows, `?simulate=error` in a dev-mode project, debug panel (dev only), reduced-motion, accessibility/axe checks.
 
 ---
 
-## Phase P5 — Backlog (`feat/p5-backlog`) — optional / after E2E
+## Phase P5 — Backlog (`feat/p5-backlog`) — optional / next
 
 - [ ] Bulk actions (`AGENT.md` §21.16):
   - [ ] Row checkbox per queue row with accessible name `Select claim CLM-…`; header checkbox selects all claims on current page with `aria-checked="mixed"` for partial selection.

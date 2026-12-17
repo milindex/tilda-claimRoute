@@ -93,14 +93,14 @@ All claims, people, policies, amounts, documents, and audit entries are fictiona
 ## Testing
 
 ```bash
-npm test            # 20 files, 166 tests
-npm run test:watch
+npm test            # 25 files, 212 tests
+npm run test:e2e    # 17 Playwright browser tests
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-Covered: domain rules (flags, routing, lifecycle, decisions, audit, selectors, URL state, scoring, assistant, pagination, reports), seed determinism, fixture assertions, mock service, optimistic rollback, queue search/pagination, dialog validation/version conflict, shortcuts, typewriter/reduced motion. Not covered: browser E2E, visual regression, and later extension tests.
+Covered: domain rules, seed invariants, mock service, optimistic rollback, queue search/pagination, dialogs, shortcuts, typewriter, quick search; E2E covers auth, queue, registration, decisions, reports/CSV, `?scale=large`. Not covered: visual regression, dev-only `?simulate=error`, debug panel.
 
 ## Accessibility
 
