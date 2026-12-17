@@ -1,10 +1,12 @@
 import { buildDataset } from '@/data/seed';
 import type { AuditEntry, Claim, Policy } from '@/domain/types';
+import type { SavedView } from './claimService';
 
 export interface ServiceStore {
   policies: Policy[];
   claims: Claim[];
   audit: AuditEntry[];
+  views: SavedView[];
 }
 
 let store: ServiceStore | null = null;
@@ -12,7 +14,7 @@ let store: ServiceStore | null = null;
 /** Returns the module-level in-memory store, building the seeded dataset on first use. */
 export function getStore(): ServiceStore {
   if (store === null) {
-    store = buildDataset();
+    store = { ...buildDataset(), views: [] };
   }
   return store;
 }

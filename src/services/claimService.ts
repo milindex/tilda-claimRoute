@@ -26,6 +26,19 @@ export interface CreateClaimInput {
   injuryIndicated: boolean;
 }
 
+export interface SavedView {
+  id: string;
+  name: string;
+  /** Normalised queue query string: '' for the default view, otherwise starts with '?'. */
+  query: string;
+  createdAt: string;
+}
+
+export interface SaveViewInput {
+  name: string;
+  query: string;
+}
+
 export interface ClaimService {
   /** Returns all claims, no server-side filters. */
   listClaims(): Promise<ClaimListItem[]>;
@@ -37,6 +50,12 @@ export interface ClaimService {
   /** Registers a new OPEN claim, creating the policy record when it does not exist. */
   createClaim(input: CreateClaimInput): Promise<ClaimDetail>;
   submitDecision(decision: Decision): Promise<{ claim: ClaimDetail; entry: AuditEntry[] }>;
+  /** Saves a named queue filter view; throws ServiceError VALIDATION_FAILED for bad input. */
+  saveView(input: SaveViewInput): Promise<SavedView>;
+  /** Returns saved views in id order. */
+  listViews(): Promise<SavedView[]>;
+  /** Removes a saved view; throws ServiceError NOT_FOUND when it does not exist. */
+  deleteView(id: string): Promise<void>;
 }
 
 export interface ClaimListItem {

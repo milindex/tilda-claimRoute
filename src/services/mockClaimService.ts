@@ -5,7 +5,14 @@ import { computeFlags } from '@/domain/flags';
 import { routeClaim } from '@/domain/routing';
 import type { AuditEntry, Claim, ClaimStatus, Decision, Policy } from '@/domain/types';
 
-import type { ClaimDetail, ClaimListItem, ClaimService, CreateClaimInput } from './claimService';
+import type {
+  ClaimDetail,
+  ClaimListItem,
+  ClaimService,
+  CreateClaimInput,
+  SaveViewInput,
+  SavedView,
+} from './claimService';
 import { ServiceError } from './errors';
 import { getStore } from './serviceStore';
 
@@ -14,6 +21,14 @@ const DEFAULT_LATENCY_MAX_MS = 900;
 const DEFAULT_FAILURE_RATE = 0.05;
 const NOT_FOUND_MESSAGE = 'This claim could not be found.';
 const UNAVAILABLE_MESSAGE = 'Simulated service outage. Please retry.';
+const VIEW_NAME_MIN_LENGTH = 2;
+const VIEW_NAME_MAX_LENGTH = 40;
+const VIEW_QUERY_MAX_LENGTH = 2000;
+const VIEW_NAME_ERROR = 'View name must be between 2 and 40 characters.';
+const VIEW_NOT_FOUND_MESSAGE = 'This saved view could not be found.';
+const VIEW_QUERY_ERROR = `View query must be ${VIEW_QUERY_MAX_LENGTH} characters or fewer.`;
+const VIEW_QUERY_CONTROL_CHAR_ERROR = 'View query contains unsupported characters.';
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/;
 
 function envString(raw: string | undefined): string | undefined {
   if (typeof raw !== 'string') return undefined;
@@ -159,6 +174,32 @@ function nextClaimId(claims: readonly Claim[]): string {
   return `CLM-2026-${String(max + 1).padStart(4, '0')}`;
 }
 
+function nextViewId(views: readonly SavedView[]): string {
+  let max = 0;
+  for (const view of views) {
+    const match = /^VIEW-(\d+)$/.exec(view.id);
+    if (!match) continue;
+    const digits = match[1];
+    if (digits === undefined) continue;
+    const value = Number(digits);
+    if (Number.isFinite(value) && value > max) max = value;
+  }
+  return `VIEW-${String(max + 1).padStart(6, '0')}`;
+}
+
+function normalizeViewQuery(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return '';
+  if (trimmed.length > VIEW_QUERY_MAX_LENGTH) {
+    validationError(VIEW_QUERY_ERROR);
+  }
+  if (CONTROL_CHAR_PATTERN.test(trimmed)) {
+    validationError(VIEW_QUERY_CONTROL_CHAR_ERROR);
+  }
+  return trimmed.startsWith('?') ? trimmed : `?${trimmed}`;
+}
+
 /**
  * In-memory ClaimService with simulated latency and outage probability (AGENT.md Section 8.2).
  * All instances share the module-level store from serviceStore.ts. Every method returns deep
@@ -204,6 +245,46 @@ export function createClaimService(): ClaimService {
         return 0;
       });
       return structuredClone(entries);
+    },
+
+    async saveView(input: SaveViewInput): Promise<SavedView> {
+      await waitLatency();
+
+      const name = typeof input.name === 'string' ? input.name.trim() : '';
+      if (name.length < VIEW_NAME_MIN_LENGTH || name.length > VIEW_NAME_MAX_LENGTH) {
+        validationError(VIEW_NAME_ERROR);
+      }
+      const query = normalizeViewQuery(input.query);
+
+      const store = getStore();
+      const saved: SavedView = {
+        id: nextViewId(store.views),
+        name,
+        query,
+        createdAt: new Date().toISOString(),
+      };
+      store.views = [...store.views, saved];
+      return structuredClone(saved);
+    },
+
+    async listViews(): Promise<SavedView[]> {
+      await waitLatency();
+      const store = getStore();
+      const views = [...store.views].sort((a, b) => {
+        if (a.id < b.id) return -1;
+        if (a.id > b.id) return 1;
+        return 0;
+      });
+      return structuredClone(views);
+    },
+
+    async deleteView(id: string): Promise<void> {
+      await waitLatency();
+      const store = getStore();
+      if (!store.views.some((view) => view.id === id)) {
+        throw new ServiceError('NOT_FOUND', VIEW_NOT_FOUND_MESSAGE);
+      }
+      store.views = store.views.filter((view) => view.id !== id);
     },
 
     async createClaim(input: CreateClaimInput): Promise<ClaimDetail> {

@@ -25,6 +25,7 @@ import {
   type Queue,
 } from '@/domain/types';
 import { CLAIM_TYPE_LABELS, SORT_OPTIONS, isSortField } from './queueOptions';
+import { ViewsMenu } from './ViewsMenu';
 
 export interface QueueToolbarProps {
   q: string;
@@ -209,6 +210,8 @@ export function QueueToolbar({
           </Button>
         </div>
       </div>
+
+      <ViewsMenu />
 
       {hasActiveFilters ? (
         <Button
