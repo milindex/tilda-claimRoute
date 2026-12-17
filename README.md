@@ -2,7 +2,7 @@
 
 Claims triage and review workspace. `AGENT.md` is the single source of truth for the build; setup choices and deviations are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-> Status: project setup only. The queue, claim detail, reports, tests, and Docker setup are not built yet.
+> Status: project foundation, login page, and protected dashboard overview are built. The queue workspace, claim detail, reports, tests, and Docker setup are next.
 
 ## Run locally
 
@@ -13,7 +13,17 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. You will be redirected to `/login`.
+
+Demo admin credentials come from `.env.local` (not committed):
+
+```bash
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=admin
+AUTH_SECRET=replace-with-a-long-random-string
+```
+
+Use `admin` / `admin` locally. After signing in you land on the protected `/dashboard` overview; the queue will live at `/`.
 
 ## Scripts
 

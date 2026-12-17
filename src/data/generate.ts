@@ -262,8 +262,12 @@ function generateDocuments(
 }
 
 function generateUpdatedAt(status: ClaimStatus, reportedAt: string): string {
-  if (status === 'OPEN') return reportedAt;
   const reported = new Date(reportedAt);
+  if (status === 'OPEN') {
+    // An OPEN claim has only the opening and routing audit entries; routing happens
+    // one minute after the claim is reported, which is the claim's last update.
+    return new Date(reported.getTime() + 60_000).toISOString();
+  }
   const updated = new Date(reported.getTime() + randomInt(4, 14 * 24) * HOUR_MS);
   return new Date(Math.min(updated.getTime(), DATASET_NOW.getTime())).toISOString();
 }
