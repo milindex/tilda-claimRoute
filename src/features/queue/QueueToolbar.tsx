@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { MultiSelectFilter } from '@/components/shared/MultiSelectFilter';
-import { FLAG_LABELS, QUEUE_LABELS, SEARCH_DEBOUNCE_MS, STATUS_LABELS } from '@/domain/constants';
+import { FLAG_LABELS, QUEUE_LABELS, STATUS_LABELS } from '@/domain/constants';
 import type { SortField, SortState } from '@/domain/selectors';
 import {
   CLAIM_STATUSES,
@@ -36,6 +35,7 @@ export interface QueueToolbarProps {
   sort: SortState;
   hasActiveFilters: boolean;
   onQChange: (q: string) => void;
+  onClearSearch: () => void;
   onStatusChange: (status: ClaimStatus[]) => void;
   onQueueChange: (queue: Queue[]) => void;
   onTypeChange: (type: ClaimType[]) => void;
@@ -91,6 +91,7 @@ export function QueueToolbar({
   sort,
   hasActiveFilters,
   onQChange,
+  onClearSearch,
   onStatusChange,
   onQueueChange,
   onTypeChange,
@@ -99,34 +100,6 @@ export function QueueToolbar({
   onSortDirectionToggle,
   onClearFilters,
 }: QueueToolbarProps) {
-  const [searchText, setSearchText] = useState(q);
-  const committedSearchRef = useRef(q);
-
-  // Sync the input when the URL changes from outside (back/forward, clear filters).
-  useEffect(() => {
-    if (q !== committedSearchRef.current) {
-      committedSearchRef.current = q;
-      setSearchText(q);
-    }
-  }, [q]);
-
-  // Debounce URL updates while typing.
-  useEffect(() => {
-    if (searchText === committedSearchRef.current) return;
-    const timer = window.setTimeout(() => {
-      if (searchText === committedSearchRef.current) return;
-      committedSearchRef.current = searchText;
-      onQChange(searchText);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [searchText, onQChange]);
-
-  const handleClearSearch = () => {
-    committedSearchRef.current = '';
-    setSearchText('');
-    onQChange('');
-  };
-
   const ascending = sort.direction === 'asc';
   const directionLabel = ascending
     ? 'Sort direction: ascending. Switch to descending.'
@@ -144,18 +117,18 @@ export function QueueToolbar({
           <Input
             id="queue-search"
             type="search"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
+            value={q}
+            onChange={(event) => onQChange(event.target.value)}
             placeholder="Claim ID, claimant, policy, or description"
             maxLength={80}
             autoComplete="off"
             className="min-h-11 pr-12 pl-8 text-sm md:min-h-8"
           />
-          {searchText.length > 0 ? (
+          {q.length > 0 ? (
             <button
               type="button"
               aria-label="Clear search"
-              onClick={handleClearSearch}
+              onClick={onClearSearch}
               className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out md:size-8"
             >
               <X aria-hidden="true" className="size-4" />
@@ -241,11 +214,7 @@ export function QueueToolbar({
         <Button
           type="button"
           variant="ghost"
-          onClick={() => {
-            committedSearchRef.current = '';
-            setSearchText('');
-            onClearFilters();
-          }}
+          onClick={onClearFilters}
           className="min-h-11 md:min-h-8"
         >
           Clear filters

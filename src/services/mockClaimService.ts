@@ -81,6 +81,7 @@ function toClaimListItem(claim: Claim): ClaimListItem {
     policyId: claim.policyId,
     type: claim.type,
     status: claim.status,
+    denialReason: claim.denialReason,
     queue: claim.queue,
     claimedAmount: claim.claimedAmount,
     reserveAmount: claim.reserveAmount,
