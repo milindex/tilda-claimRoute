@@ -18,6 +18,52 @@ export interface QueueUrlStateResult {
   hasActiveFilters: boolean;
 }
 
+/** Query params owned by the queue URL schema; every other param is preserved on writes. */
+const QUEUE_OWNED_PARAM_KEYS: ReadonlySet<string> = new Set([
+  'q',
+  'status',
+  'queue',
+  'type',
+  'flag',
+  'sort',
+  'dir',
+  'page',
+]);
+
+/**
+ * Returns the raw query-string pairs for params the queue does not own (for example
+ * `scale=large` and `debug=1`), preserving their original encoding and order.
+ */
+function extractPreservedQuery(searchString: string): string {
+  if (searchString.length === 0) return '';
+  const pairs = searchString.replace(/^\?/, '').split('&');
+  const preserved: string[] = [];
+  for (const pair of pairs) {
+    if (pair.length === 0) continue;
+    const equalsIndex = pair.indexOf('=');
+    const rawKey = equalsIndex === -1 ? pair : pair.slice(0, equalsIndex);
+    let key: string;
+    try {
+      key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+    } catch {
+      key = rawKey;
+    }
+    if (!QUEUE_OWNED_PARAM_KEYS.has(key)) {
+      preserved.push(pair);
+    }
+  }
+  return preserved.join('&');
+}
+
+/** Combines preserved non-queue params with a serialised queue query string. */
+function withPreservedParams(serialisedQueueUrl: string, preservedQuery: string): string {
+  if (preservedQuery.length === 0) return serialisedQueueUrl;
+  const queueQuery = serialisedQueueUrl.startsWith('?')
+    ? serialisedQueueUrl.slice(1)
+    : serialisedQueueUrl;
+  return queueQuery.length === 0 ? `?${preservedQuery}` : `?${preservedQuery}&${queueQuery}`;
+}
+
 function sameList<T>(left: readonly T[], right: readonly T[]): boolean {
   if (left.length !== right.length) return false;
   return left.every((value, index) => value === right[index]);
@@ -60,7 +106,11 @@ export function useQueueUrlState(): QueueUrlStateResult {
       const requestedPage = Number.isFinite(next.page) ? Math.floor(next.page) : 1;
       const page = filtersChanged ? 1 : Math.max(1, requestedPage);
       const finalState: QueueUrlState = { ...next, page };
-      router.replace(`${pathname}${serialiseQueueUrl(finalState)}`, { scroll: false });
+      const preservedQuery = extractPreservedQuery(searchStringRef.current);
+      router.replace(
+        `${pathname}${withPreservedParams(serialiseQueueUrl(finalState), preservedQuery)}`,
+        { scroll: false },
+      );
     },
     [pathname, router],
   );
@@ -73,7 +123,11 @@ export function useQueueUrlState(): QueueUrlStateResult {
   );
 
   const clearFilters = useCallback(() => {
-    router.replace(`${pathname}${serialiseQueueUrl(DEFAULT_QUEUE_URL_STATE)}`, { scroll: false });
+    const preservedQuery = extractPreservedQuery(searchStringRef.current);
+    router.replace(
+      `${pathname}${withPreservedParams(serialiseQueueUrl(DEFAULT_QUEUE_URL_STATE), preservedQuery)}`,
+      { scroll: false },
+    );
   }, [pathname, router]);
 
   const hasActiveFilters =

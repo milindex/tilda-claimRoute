@@ -3,11 +3,14 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import packageJson from '../../package.json';
 import { Providers } from './providers';
+import { FooterMeta } from '@/components/shared/FooterMeta';
 import { LogoutButton } from '@/components/shared/LogoutButton';
 import { PrimaryNav } from '@/components/shared/PrimaryNav';
 import { SkipLink } from '@/components/shared/SkipLink';
 import { GlobalShortcuts } from '@/features/shared/GlobalShortcuts';
+import { DebugPanel } from '@/features/debug/DebugPanel';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -29,6 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body className="flex min-h-full flex-col">
         <Providers>
           <GlobalShortcuts />
+          <DebugPanel />
           <SkipLink />
           <header className="border-b border-border bg-card">
             <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:gap-x-6 md:px-6">
@@ -64,8 +68,21 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             {children}
           </main>
           <footer className="border-t border-border">
-            <div className="mx-auto w-full max-w-[1280px] px-4 py-4 text-xs text-muted-foreground md:px-6">
-              <p>All data is fictional.</p>
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-6">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-medium text-foreground">
+                  ClaimRoute v{packageJson.version}
+                </span>
+                <span aria-hidden="true" className="text-border">
+                  |
+                </span>
+                <span>Environment: Demo</span>
+                <span aria-hidden="true" className="text-border">
+                  |
+                </span>
+                <span>Data resets on reload</span>
+              </div>
+              <FooterMeta />
             </div>
           </footer>
         </Providers>

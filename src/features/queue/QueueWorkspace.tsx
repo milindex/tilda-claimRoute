@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -25,8 +26,10 @@ import {
   type FlagCode,
   type Queue,
 } from '@/domain/types';
+import { buildLargeClaims } from '@/data/largeDataset';
 import { useMediaQuery } from '@/features/shared/useMediaQuery';
 import { getServiceErrorMessage } from '@/lib/format';
+import type { ClaimListItem } from '@/services/claimService';
 import { Pagination } from './Pagination';
 import { QueueCardList } from './QueueCardList';
 import { QueueTable } from './QueueTable';
@@ -36,6 +39,7 @@ import { defaultSortDirection } from './queueOptions';
 import { useClaimsQuery } from './useClaimsQuery';
 import { useQueueSearch } from './useQueueSearch';
 import { useQueueUrlState } from './useQueueUrlState';
+import { useWorkerQuery } from './useWorkerQuery';
 
 function isAscending(direction: SortState['direction']): boolean {
   return direction === 'asc';
@@ -57,8 +61,27 @@ export function QueueWorkspace() {
     clearFilters,
     hasActiveFilters: urlHasActiveFilters,
   } = useQueueUrlState();
+  const searchParams = useSearchParams();
+  const isLargeScale = searchParams.get('scale') === 'large';
   const isDesktop = useMediaQuery('(min-width: 768px)', true);
   const now = useMemo(() => new Date(), []);
+  const [largeClaims, setLargeClaims] = useState<ClaimListItem[] | null>(null);
+
+  // `?scale=large` generates 20,000 claims once on the main thread after first paint so the
+  // loading state can render before generation blocks the thread. Normal runs never do this.
+  useEffect(() => {
+    if (!isLargeScale || largeClaims !== null) return undefined;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const generated = buildLargeClaims();
+      if (cancelled) return;
+      setLargeClaims(generated);
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isLargeScale, largeClaims]);
 
   const handleCommitQ = useCallback(
     (nextQ: string) => {
@@ -111,10 +134,25 @@ export function QueueWorkspace() {
     [sortedClaims, requestedPage],
   );
 
+  const workerQuery = useWorkerQuery({
+    claims: largeClaims,
+    filters,
+    sort,
+    page: requestedPage,
+    now,
+    enabled: isLargeScale && largeClaims !== null,
+  });
+
+  const largeSummary = useMemo(
+    () => (largeClaims ? summarise(largeClaims, now) : null),
+    [largeClaims, now],
+  );
+
   const hasActiveFilters = urlHasActiveFilters || searchText !== '';
 
   // Keep the URL page canonical when the requested page is clamped or results shrink.
   useEffect(() => {
+    if (isLargeScale) return;
     if (isPending || isError || !claims) return;
     if (searchText !== state.q || deferredSearchText !== state.q) return;
     if (state.page === pageData.page) return;
@@ -123,8 +161,31 @@ export function QueueWorkspace() {
     claims,
     deferredSearchText,
     isError,
+    isLargeScale,
     isPending,
     pageData.page,
+    searchText,
+    state.page,
+    state.q,
+    updateState,
+  ]);
+
+  // Same URL page canonicalisation for the worker-backed large dataset. Wait until the
+  // latest query result arrives so a stale page cannot reset a newer page request.
+  const largePageData = workerQuery.pageData;
+  const largeIsPending = workerQuery.isPending;
+  useEffect(() => {
+    if (!isLargeScale || largeClaims === null || largePageData === null || largeIsPending) return;
+    if (searchText !== state.q || deferredSearchText !== state.q) return;
+    if (state.page === largePageData.page) return;
+    const resolvedPage = largePageData.page;
+    updateState((prev) => (prev.page === resolvedPage ? prev : { ...prev, page: resolvedPage }));
+  }, [
+    deferredSearchText,
+    isLargeScale,
+    largeClaims,
+    largeIsPending,
+    largePageData,
     searchText,
     state.page,
     state.q,
@@ -208,6 +269,44 @@ export function QueueWorkspace() {
   const total = claims?.length ?? 0;
   const filteredTotal = pageData.total;
 
+  const toolbar = (
+    <QueueToolbar
+      q={searchText}
+      status={state.status}
+      queue={state.queue}
+      type={state.type}
+      flag={state.flag}
+      sort={sort}
+      hasActiveFilters={hasActiveFilters}
+      onQChange={setSearchText}
+      onClearSearch={clearSearch}
+      onStatusChange={handleStatusChange}
+      onQueueChange={handleQueueChange}
+      onTypeChange={handleTypeChange}
+      onFlagChange={handleFlagChange}
+      onSortFieldChange={handleSortFieldChange}
+      onSortDirectionToggle={handleSortDirectionToggle}
+      onClearFilters={handleClearFilters}
+    />
+  );
+
+  const clearFiltersAction = (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={handleClearFilters}
+      className="min-h-11 md:min-h-8"
+    >
+      Clear filters
+    </Button>
+  );
+
+  const largeError = workerQuery.error;
+  const largeLoadingLabel =
+    largeClaims === null
+      ? 'Generating 20,000 simulated claims...'
+      : 'Loading claims from the background worker...';
+
   return (
     <section aria-labelledby="queue-heading" className="space-y-6">
       <h1
@@ -217,7 +316,53 @@ export function QueueWorkspace() {
         Claims queue
       </h1>
 
-      {isPending ? (
+      {isLargeScale ? (
+        largeError ? (
+          <ErrorState
+            title="Could not load the large dataset"
+            message={largeError}
+            onRetry={workerQuery.retry}
+          />
+        ) : largeClaims === null || largePageData === null ? (
+          <>
+            <SummaryStrip summary={null} isLoading />
+            <p className="text-sm text-muted-foreground">{largeLoadingLabel}</p>
+            <LoadingState rows={6} label={largeLoadingLabel} />
+          </>
+        ) : (
+          <>
+            <SummaryStrip summary={largeSummary} />
+            {toolbar}
+
+            {largeClaims.length === 0 ? (
+              <EmptyState
+                title="No claims in the queue."
+                description="There are no claims in the simulated dataset yet."
+              />
+            ) : largePageData.total === 0 ? (
+              <EmptyState
+                title="No claims match these filters."
+                description="Try adjusting or clearing the filters to see more claims."
+                action={clearFiltersAction}
+              />
+            ) : (
+              <>
+                {isDesktop ? (
+                  <QueueTable
+                    claims={largePageData.items}
+                    sort={sort}
+                    now={now}
+                    onSortField={handleTableSortField}
+                  />
+                ) : (
+                  <QueueCardList claims={largePageData.items} now={now} />
+                )}
+                <Pagination pageData={largePageData} onPageChange={setPage} />
+              </>
+            )}
+          </>
+        )
+      ) : isPending ? (
         <>
           <SummaryStrip summary={null} isLoading />
           <LoadingState rows={6} label="Loading claims" />
@@ -233,25 +378,7 @@ export function QueueWorkspace() {
       ) : (
         <>
           <SummaryStrip summary={summary} />
-
-          <QueueToolbar
-            q={searchText}
-            status={state.status}
-            queue={state.queue}
-            type={state.type}
-            flag={state.flag}
-            sort={sort}
-            hasActiveFilters={hasActiveFilters}
-            onQChange={setSearchText}
-            onClearSearch={clearSearch}
-            onStatusChange={handleStatusChange}
-            onQueueChange={handleQueueChange}
-            onTypeChange={handleTypeChange}
-            onFlagChange={handleFlagChange}
-            onSortFieldChange={handleSortFieldChange}
-            onSortDirectionToggle={handleSortDirectionToggle}
-            onClearFilters={handleClearFilters}
-          />
+          {toolbar}
 
           {total === 0 ? (
             <EmptyState
@@ -262,16 +389,7 @@ export function QueueWorkspace() {
             <EmptyState
               title="No claims match these filters."
               description="Try adjusting or clearing the filters to see more claims."
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleClearFilters}
-                  className="min-h-11 md:min-h-8"
-                >
-                  Clear filters
-                </Button>
-              }
+              action={clearFiltersAction}
             />
           ) : (
             <>

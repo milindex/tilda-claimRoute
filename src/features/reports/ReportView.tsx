@@ -19,6 +19,7 @@ import { CLAIM_STATUSES, DENIAL_REASONS, QUEUES } from '@/domain/types';
 import { cn } from '@/lib/cn';
 import { formatDate, getServiceErrorMessage } from '@/lib/format';
 import { claimService } from '@/services/claimService';
+import { DownloadCsvButton } from './DownloadCsvButton';
 
 const PANEL_CLASSES = 'rounded-xl border border-border bg-card p-4 md:p-6';
 
@@ -164,11 +165,14 @@ function StatusPanel({ report }: { report: Report }) {
 function DecisionsPanel({ report }: { report: Report }) {
   return (
     <section aria-labelledby="report-decisions-heading" className={PANEL_CLASSES}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="report-decisions-heading" className="text-base font-semibold text-foreground">
-          Decisions, last 14 days
-        </h2>
-        <p className="text-xs text-muted-foreground">Oldest first, grouped by UTC date</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="report-decisions-heading" className="text-base font-semibold text-foreground">
+            Decisions, last 14 days
+          </h2>
+          <p className="text-xs text-muted-foreground">Oldest first, grouped by UTC date</p>
+        </div>
+        <DownloadCsvButton report={report} />
       </div>
       <Table className="mt-3">
         <TableCaption className="sr-only">
