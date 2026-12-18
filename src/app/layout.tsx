@@ -6,8 +6,8 @@ import './globals.css';
 import packageJson from '../../package.json';
 import { Providers } from './providers';
 import { FooterMeta } from '@/components/shared/FooterMeta';
+import { HeaderAccount } from '@/components/shared/HeaderAccount';
 import { HeaderQuickSearch } from '@/components/shared/HeaderQuickSearch';
-import { LogoutButton } from '@/components/shared/LogoutButton';
 import { PrimaryNav } from '@/components/shared/PrimaryNav';
 import { SkipLink } from '@/components/shared/SkipLink';
 import { GlobalShortcuts } from '@/features/shared/GlobalShortcuts';
@@ -57,8 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               <PrimaryNav />
               <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 md:w-auto md:flex-nowrap md:gap-3">
                 <HeaderQuickSearch className="w-full sm:w-64 md:w-56 lg:w-72" />
-                <span className="text-xs text-muted-foreground sm:text-sm">Super Admin</span>
-                <LogoutButton />
+                <HeaderAccount />
               </div>
             </div>
           </header>

@@ -13,6 +13,8 @@ test.describe('Auth and shell', () => {
 
   test('shows an error for invalid credentials and stays on login', async ({ page }) => {
     await page.goto('/login');
+    await expect(page.getByText('Super Admin')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
     await page.getByLabel('Username').fill('admin');
     await page.getByLabel('Password').fill('wrong-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
