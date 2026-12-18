@@ -1,28 +1,24 @@
 # ClaimRoute
 
-A claims triage and review workspace where an adjuster works a queue of simulated insurance claims, sees why each claim was routed and flagged, records a decision, and leaves an audit trail.
+A claims triage and review workspace where a claims adjuster works a queue of simulated insurance claims, sees why each claim was routed and flagged, records a decision, and leaves an audit trail.
 
 ## Run it
 
-With Docker (multi-stage standalone image):
-
-```bash
-docker compose up --build
-```
-
-Open http://localhost:3000 and sign in with `admin` / `admin`. Override `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `AUTH_SECRET` for shared demos.
+Demo login: `admin` / `admin` (`ADMIN_USERNAME` / `ADMIN_PASSWORD`). The deployed URL is in the submission email.
 
 Locally (Node.js 22+):
 
 ```bash
-npm install && npm run dev
+npm install
+cp .env.example .env.local   # set a long random AUTH_SECRET
+npm run dev
 ```
 
-Copy `.env.example` to `.env.local` (gitignored) and set `ADMIN_USERNAME=admin`, `ADMIN_PASSWORD=admin`, and a long random `AUTH_SECRET`. `/login` is the entry point; `/` is the post-login dashboard and `/queue` is the claims queue.
+Open http://localhost:3000. `/login` is the entry point; `/` is the dashboard, `/queue` the claims queue, `/claims/new` registers a claim. Production-mode locally: `npm run build && npm start`.
 
 ## Problem
 
-Incoming claims need sorting by complexity and risk so simple claims are fast-tracked and risky ones get specialist attention. Without explicit reasons, adjusters re-derive triage logic and decisions are hard to audit. ClaimRoute makes routing and flags visible and records every state change.
+Incoming claims need sorting by complexity and risk so simple ones are fast-tracked and risky ones get specialist attention. Without explicit reasons, adjusters re-derive triage logic and decisions are hard to audit. ClaimRoute makes routing and flags visible, supports fast review, and records every state change in an append-only history.
 
 ## Intended user
 
@@ -30,104 +26,102 @@ A claims adjuster at a general insurer handling auto and property claims. They w
 
 ## What the app does
 
-- Gates the app behind an env-based admin login with a signed HttpOnly cookie.
-- Shows a protected `/` dashboard overview and a paginated, filterable, sortable queue at `/queue`.
-- Searches by ID, claimant, policy, or description with deferred filtering and URL-synced state.
-- Header quick search finds claims by ID, name, or combined tokens.
-- Shows claim detail with amounts, priority score, expandable flags, routing reasons, documents, and audit timeline.
-- Registers claims at `/claims/new` (validated form; policy reuse/create, flags, routing, opening audit).
-- Supports start review, request/mark info received, reroute, approve, deny, and add note with validated dialogs, conflict handling, and optimistic rollback.
-- Bulk actions and saved filter views.
-- Adds a simulated review assistant, shortcuts (`/`, `j`, `k`, `?`, `Esc`), and `/reports`.
+- Admin login with a signed HttpOnly cookie (`src/proxy.ts` + server-side session checks).
+- Protected `/` dashboard and paginated `/queue` with search, four multi-select filters, sort/direction, priority score, and URL-synced state.
+- Header quick search by claim ID, name, or combined tokens.
+- Claim detail at `/claims/[id]`: amounts, priority breakdown, expandable flags, routing reasons, documents, audit timeline.
+- Register new claims at `/claims/new` (policy reuse/create, flags, routing, opening audit).
+- Decisions: start review, request/mark info received, reroute, approve, deny, add note — validated dialogs, optimistic updates, rollback, version-conflict handling.
+- Bulk reroute/add note, saved filter views, copy link, simulated review assistant, keyboard shortcuts (`/`, `j`, `k`, `?`, `Esc`).
+- `/reports`: approval rate, median hours to first decision, queue load bars, status counts, 14-day decisions, denial reasons, CSV download.
+
+## How I arrived at it
+
+I started from the adjuster's workflow: define domain rules first, expose them through one service boundary, then build queue and detail views on top. Work landed in small feature branches and PRs (`baseline` → `differentiators` → `scale` → tests → README → advanced → E2E → backlog). `docs/DECISIONS.md` records assumptions and trade-offs; `.idea/updates.md` shows the plan.
 
 ## Architecture
 
 ```
 src/
-  app/         Routes (/login, /, /queue, /claims/new, /claims/[id], /reports), proxy.ts, layout, providers
+  app/         Routes (/login, /, /queue, /claims/new, /claims/[id], /reports), proxy.ts, layout
   domain/      Pure rules: flags, routing, lifecycle, decisions, audit, selectors, urlState, scoring, assistant, paginate, reports
-  services/    ClaimService interface, mock implementation, in-memory store, errors
-  data/        Seeded Faker generators, description bank, 12 fixtures, buildDataset
-  features/    Queue, claim-detail, dashboard, reports, shared hooks and shortcuts
+  services/    ClaimService interface, mock implementation, in-memory store, telemetry
+  data/        Seeded Faker generators, descriptions, 12 fixtures, buildDataset, 20k large dataset
+  features/    Queue, claim-detail, dashboard, reports, claim-intake, debug, shared hooks
   components/  shadcn/ui (Base UI) primitives and shared badges/states
-  lib/         Formatting, cn helper, auth session/actions, query client
+  lib/         Formatting, auth session/actions, query client
 ```
 
-`domain/` is pure logic; `services/` is the only data access point (deep copies); `features/` combines rules with TanStack Query; `app/` wires routes, auth, and the shell.
+`domain/` is pure logic without React/storage. `services/` is the only data access point and returns deep copies. `features/` combines rules with TanStack Query hooks. `app/` wires routes, auth, and the shell.
 
 ## Data flow
 
-A component calls a TanStack Query hook → `claimService` → mock latency + in-memory store seeded by deterministic Faker data. Decisions run through pure `applyDecision` (version/lifecycle checks, new claim + audit entry); the service replaces the claim and appends the entry. Query invalidation refreshes detail, list, and reports. Optimistic updates predict with the same function and roll back on error.
+Component → TanStack Query hook → `claimService` → simulated latency + in-memory store seeded from deterministic Faker data. Decisions run through pure `applyDecision` (version/lifecycle checks, new claim + audit entry); the service replaces the claim and appends the entry. Query invalidation refreshes detail/list/audit/reports. Optimistic updates predict with the same pure function and roll back on error.
 
 ## Key technical decisions
 
-| Decision          | Choice                                            | Reason                                | Trade-off                                |
-| ----------------- | ------------------------------------------------- | ------------------------------------- | ---------------------------------------- |
-| Framework         | Next.js 16.5 App Router + `proxy.ts`              | Modern server routes and one gate     | Newer than the spec's 15.x baseline      |
-| Business logic    | Pure functions in `src/domain/`                   | Deterministic and UI-independent      | More plumbing between layers             |
-| Data access       | `ClaimService` interface + mock                   | Components never see data; swappable  | Mock latency/failure paths to maintain   |
-| Filters and sort  | URL query parameters                              | Shareable, reload-safe views          | Debounced URL writes add complexity      |
-| Search/pagination | Client-side, 25 per page                          | Simple for 120 claims                 | Needs server paging for large datasets   |
-| Concurrency       | `expectedVersion` token                           | Prevents silent overwrites            | Conflicts require a refresh              |
-| Fake data         | Faker fixed seed + 12 fixtures                    | Reproducible demos and edge cases     | Fixtures must stay in sync with rules    |
-| Auth (requested)  | Env admin credentials, HMAC cookie, proxy + guard | Simple simulated gate without backend | Single admin, no real RBAC               |
-| Container         | Multi-stage Node 22 Alpine standalone             | Small non-root runtime, healthcheck   | Docker not installed in this environment |
+| Decision          | Choice                                          | Reason                               | Trade-off                        |
+| ----------------- | ----------------------------------------------- | ------------------------------------ | -------------------------------- |
+| Framework         | Next.js 16.5 App Router + `proxy.ts`            | Server routes and one auth gate      | Static export not supported here |
+| Business logic    | Pure functions in `src/domain/`                 | Deterministic, UI-independent        | More plumbing                    |
+| Data access       | `ClaimService` interface + mock                 | Components never see data; swappable | Mock latency/failure paths       |
+| Filters and sort  | URL query params                                | Shareable, reload-safe views         | Debounced URL writes             |
+| Search/pagination | Client-side, 25 per page                        | Simple for 120 claims                | Needs server paging at scale     |
+| Concurrency       | `expectedVersion` token                         | Prevents silent overwrites           | Conflicts need a refresh         |
+| Fake data         | Faker fixed seed + 12 fixtures                  | Reproducible demos/edge cases        | Fixtures must track rules        |
+| Auth              | Env admin credentials, HMAC cookie, proxy guard | Simulated gate without backend       | Single admin, no RBAC            |
 
-Deviations and assumptions are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+More detail: [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Libraries and why
 
-| Library                              | Why                                           |
-| ------------------------------------ | --------------------------------------------- |
-| Next.js 16.5, React 19, TypeScript   | App Router, strict typing, standalone output  |
-| Tailwind v4 + shadcn/ui (Base UI)    | Accessible primitives with design tokens      |
-| TanStack Query v5, TanStack Table v8 | Caching, optimistic mutations, headless table |
-| zod v3, react-hook-form, resolvers   | URL state and decision form validation        |
-| date-fns, lucide-react, sonner       | Dates, icons, toast notifications             |
-| @faker-js/faker                      | Seeded fictional generation                   |
-| Vitest, Testing Library, jsdom       | Unit, service, and component tests            |
-
-## Simulated data disclosure
-
-All claims, people, policies, amounts, documents, and audit entries are fictional, generated from a fixed seed or hand-written. No real claimant, policyholder, or insurer data is shown. Login is a demo gate, not real authentication.
+| Library                              | Why                                        |
+| ------------------------------------ | ------------------------------------------ |
+| Next.js 16.5, React 19, TypeScript   | App Router, strict typing, server auth     |
+| Tailwind v4 + shadcn/ui (Base UI)    | Accessible primitives with tokens          |
+| TanStack Query v5, TanStack Table v8 | Caching, optimistic mutations, table state |
+| zod v3, react-hook-form, resolvers   | URL/decision/claim form validation         |
+| date-fns, lucide-react, sonner       | Dates, icons, toasts                       |
+| @faker-js/faker, Vitest, Playwright  | Seeded data, unit/component, E2E tests     |
 
 ## Testing
 
 ```bash
-npm test            # 28 files, 234 tests
-npm run test:e2e    # 17 Playwright browser tests
+npm test            # Vitest: 28 files, 234 tests
+npm run test:e2e    # Playwright: 17 browser tests
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-Covered: domain rules, seed invariants, mock service, optimistic rollback, queue search/pagination, dialogs, shortcuts, typewriter, quick search, bulk actions, saved views; E2E covers auth, queue, registration, decisions, reports/CSV, `?scale=large`. Not covered: visual regression, dev-only `?simulate=error`, debug panel.
+Covered: domain rules, seed invariants, mock service/telemetry, optimistic rollback, queue search/pagination/bulk, saved views, dialogs, shortcuts, assistant/typewriter, quick search; E2E covers auth, queue (deep link, mobile, shortcuts, `?scale=large`), decisions, registration, reports/CSV, quick search. Not covered: visual regression, real screen-reader pass, dev-only `?simulate=error`/debug panel.
 
 ## Accessibility
 
-Shell has a skip link, semantic landmarks, focus rings, labelled controls, text plus icon for statuses/flags, `aria-live` result counts, `aria-sort` headers, `aria-current` pagination, labelled dialogs with error associations, and reduced-motion support. Automated tests cover shortcuts, dialogs, and keyboard controls.
+Skip link, semantic landmarks, focus rings, labelled controls, text plus icon for status/severity, `aria-live` result counts, `aria-sort`, `aria-current` pagination, labelled dialogs with error associations, reduced-motion support.
 
-Keyboard checklist: (1) on `/queue`, Tab reaches **Skip to main content** first; (2) operate search, filters, sort, and multi-selects with Enter/Space, arrows, Esc; (3) `/` focuses search; (4) `j`/`k` move through row links, Enter opens; (5) submit a decision, confirm validation announcements and focus returning to the claim heading; (6) a version conflict keeps values and shows **Refresh claim**; (7) `?` opens shortcuts, Esc closes. A real-browser and screen-reader pass is recommended.
+Keyboard walkthrough: (1) Tab reaches **Skip to main content** first on `/queue`; (2) operate search/filters/sort/multi-selects with Enter/Space, arrows, Esc; (3) `/` focuses search; (4) `j`/`k` move row links, Enter opens; (5) submit a decision, check validation announcements and focus returning to the claim heading; (6) conflict keeps values and shows **Refresh claim**; (7) `?` opens shortcuts, Esc closes.
 
 ## Assumptions and trade-offs
 
-- The mock service is in-memory, so decisions, new claims, and saved views reset on reload; the demo stays front-end-only.
-- At 120 claims, filtering, sorting, and pagination are client-side with no virtualisation.
-- Login uses one env admin and a signed (not encrypted) cookie; no directory or roles exist.
-- `/` is the dashboard and `/queue` is the claims queue; the notice banner and all "Simulated" badges were removed, and the header reads "Super Admin" (user requests).
-- `cacheComponents`/`partialPrefetching` removed; §21.6 React Profiler check not run.
+- In-memory mock: decisions, new claims, views, audit entries reset on reload.
+- 120 claims filtered/sorted/paginated client-side with no virtualisation; optional `?scale=large` runs a Web Worker over 20,000 generated claims whose detail links are not in the service store.
+- One env admin with a signed (not encrypted) cookie; no directory, roles, or reviewer switching.
+- `/` dashboard, `/queue` queue; simulated banners/badges removed; header reads "Super Admin".
+- React Profiler before/after check not run in this environment.
 
 ## What I would build next
 
-- Real backend with PostgreSQL, server-side pagination, and API routes.
-- Hash-chained audit; real auth with hashing, RBAC, and reviewer identity.
-- Document storage and viewing; multi-tenant isolation; audit exports.
-- Observability, configurable routing rules, visual tests.
-- Virtualisation for very large queues.
+- Real backend (PostgreSQL), server pagination, API routes.
+- Hash-chained audit; real auth (hashing, sessions, RBAC, reviewer identity).
+- Document storage/viewing, multi-tenant isolation, audit exports.
+- Docker/OCI image and managed container deployment.
+- Observability, configurable routing rules, visual/axe checks.
+- Virtualisation for large queues.
 
 ## Known limitations
 
-- Reloading resets decisions, new claims, views and audit entries; no backend, OCR, fraud detection, or document viewer.
-- Single admin login with no reviewer switching or permissions.
-- Docker image build was not verified here because Docker is not installed.
-- `/reports` recomputes aggregates client-side from the full in-memory dataset.
+- Reload resets decisions, new claims, views, audit entries; no backend, OCR, fraud detection, or document viewer.
+- Single admin login with no permission model.
+- `next start` warns with `output: standalone` but works.
+- `/reports` recomputes aggregates client-side.
